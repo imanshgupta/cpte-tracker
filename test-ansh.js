@@ -59,7 +59,8 @@ const code = fs.readFileSync('ansh.js', 'utf8') + `
       programFinish, renderFinishFlash, slipFlag,
       normalizeTimer, reconcileStudyTimer, startStudyTimer, stopStudyTimer, timerCurrentSec,
       renderTimer, fmtDur, fmtClock, yesterdayStr, dayEndMs, timerYesterdayTotal,
-      studyStreak, bestStudyStreak, dayTotalSec, shiftDateStr, streakCardHTML, mountainChartHTML, heatmapHTML, setMountainRange },
+      studyStreak, bestStudyStreak, dayTotalSec, shiftDateStr, streakCardHTML, mountainChartHTML, heatmapHTML, setMountainRange,
+      applyRemoteTimer },
   get state(){ return STATE; },
   get timer(){ return TIMER; },
   get timerHistory(){ return TIMER_HISTORY; },
@@ -1129,6 +1130,26 @@ t('yesterday is the benchmark and the timer tab renders it from history', () => 
   ok(h.indexOf('2h') >= 0, 'shows the 2h benchmark total');
   ok(h.indexOf('Daily history') >= 0, 'has a daily history section');
   global.__api.setUser(null); global.__api.resetTimer(); global.__api.setToday(2026, 8, 24);
+});
+
+t('a remote update cannot wipe a running timer (stale-client guard)', () => {
+  global.__api.resetTimer(); global.__api.setToday(2026, 8, 24); global.__api.setUser({uid:'u1'});
+  // locally: today, 2h banked and still running
+  global.__api.setTimer({date:'2026-08-24', accumulatedSec: 7200, running:false});
+  const before = global.__api.timer.accumulatedSec;
+  // a stale/old client pushes a zeroed state for the SAME day
+  f.applyRemoteTimer({date:'2026-08-24', accumulatedSec: 0, running:false, startedAt:null, sessions:[]});
+  eq(global.__api.timer.accumulatedSec, before, 'the zeroing remote update is rejected — local time is kept');
+});
+
+t('a genuine remote Stop (more/equal time) is still applied', () => {
+  global.__api.resetTimer(); global.__api.setToday(2026, 8, 24); global.__api.setUser({uid:'u1'});
+  global.__api.setTimer({date:'2026-08-24', accumulatedSec: 3600, running:true, startedAt: f.dayEndMs('2026-08-23')});
+  // another device stopped at 2h — more banked time, no longer running
+  f.applyRemoteTimer({date:'2026-08-24', accumulatedSec: 7200, running:false, startedAt:null, sessions:[{start:1,end:2,sec:7200}]});
+  eq(global.__api.timer.accumulatedSec, 7200, 'the larger stopped state is adopted');
+  ok(!global.__api.timer.running, 'and we stop too');
+  global.__api.setUser(null); global.__api.resetTimer();
 });
 
 t('fmtDur / fmtClock format sensibly', () => {

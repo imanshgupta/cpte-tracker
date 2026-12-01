@@ -1320,6 +1320,7 @@ function persistTimerLive() {
   try {
     const ref = window.firestoreDoc(window.firebaseDB, 'ansh_tracker', CURRENT_USER.uid, 'study', 'live');
     window.firestoreSetDoc(ref, {
+      v: 2,
       date: TIMER.date, accumulatedSec: Math.round(TIMER.accumulatedSec),
       running: TIMER.running, startedAt: TIMER.startedAt || null,
       sessions: TIMER.sessions, lastUpdated: stamp
@@ -1380,7 +1381,30 @@ function listenTimerLive(uid) {
   } catch(e) {}
 }
 
+// Live seconds represented by a remote live-doc payload.
+function remoteTimerSec(r) {
+  let s = (typeof r.accumulatedSec === 'number' && r.accumulatedSec > 0) ? r.accumulatedSec : 0;
+  if (r.running && typeof r.startedAt === 'number') s += Math.max(0, (Date.now() - r.startedAt) / 1000);
+  return s;
+}
+
 function applyRemoteTimer(r) {
+  // SAFETY: a remote update for the SAME day must never *reduce* the time we
+  // already have. A genuine Stop on another device preserves accumulated time;
+  // only a reset/wipe (e.g. a stale or out-of-date client) drops it toward 0.
+  // So if the incoming state has materially less time than ours for today, we
+  // reject it and re-assert our own value to heal the shared doc — this is what
+  // stops one bad client from zeroing a running timer on every device.
+  try {
+    if (r && r.date === TIMER.date) {
+      const localSec = timerCurrentSec();
+      if (remoteTimerSec(r) + 5 < localSec && localSec > 0) {
+        persistTimerLive();    // push our (larger, correct) state back out
+        rerenderTimerPanels();
+        return;
+      }
+    }
+  } catch (e) {}
   _timerApplyingRemote = true;
   TIMER = normalizeTimer({date: r.date, accumulatedSec: r.accumulatedSec, running: r.running, startedAt: r.startedAt, sessions: r.sessions});
   reconcileStudyTimer();     // the remote device's "today" may already be stale here
