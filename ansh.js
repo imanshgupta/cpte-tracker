@@ -1177,6 +1177,8 @@ const TIMER_HISTORY_LIMIT = 60;    // days fetched from Firestore / kept in cach
 let _timerUnsub = null;
 let _timerLastWrite = 0;           // stamp of our own live-doc write (echo guard)
 let _timerApplyingRemote = false;  // suppress writes while applying a remote snapshot
+const MC_RANGES = [7, 15, 30, 60]; // mountain-chart window options (60 = full kept history)
+let _mcRange = 30;                 // currently selected window
 
 function timerStorageKey() {
   return 'java-prep-timer-v1:' + (CURRENT_USER ? CURRENT_USER.uid : 'anon');
@@ -1619,7 +1621,10 @@ function mountainChartHTML(daysBack) {
   const idxs = n > 1 ? [0, Math.floor((n - 1) / 2), n - 1] : [0];
   const xlabels = idxs.map(i => `<text class="mc-axis" x="${X(i).toFixed(1)}" y="${H - 4}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${fmtDate(data[i].date)}</text>`).join('');
 
-  return `<div class="card"><div class="lbl">Daily study · last ${daysBack} days</div>
+  const ranges = `<div class="mc-range">${MC_RANGES.map(r =>
+    `<button class="mc-range-btn${r === daysBack ? ' active' : ''}" onclick="setMountainRange(${r})">${r}d</button>`).join('')}</div>`;
+
+  return `<div class="card"><div class="mc-head"><div class="lbl" style="margin:0">Daily study · last ${daysBack} days</div>${ranges}</div>
     <svg class="mc-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Daily study time over the last ${daysBack} days">
       <defs><linearGradient id="mcgrad" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.38"></stop>
@@ -1637,6 +1642,12 @@ function mountainChartHTML(daysBack) {
 }
 
 // ── GitHub-style contribution heatmap of daily study minutes.
+// Switch the mountain-chart window (7/15/30/60 days) and re-render the tab.
+function setMountainRange(n) {
+  _mcRange = n;
+  rerenderTimerPanels();
+}
+
 function heatmapHTML(weeks) {
   weeks = weeks || 14;   // ~3+ months, within the 90-day retention window
   const today = todayStr();
@@ -1729,7 +1740,7 @@ function renderTimer() {
         : 'Click Start when you sit to study. Stacks across the day; resets and logs automatically at midnight.'}</div>
     </div>
     ${streakCardHTML()}
-    ${mountainChartHTML(30)}
+    ${mountainChartHTML(_mcRange)}
     ${heatmapHTML(14)}
     ${bars}
     ${sessionsCard}

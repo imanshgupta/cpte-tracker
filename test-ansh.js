@@ -59,7 +59,7 @@ const code = fs.readFileSync('ansh.js', 'utf8') + `
       programFinish, renderFinishFlash, slipFlag,
       normalizeTimer, reconcileStudyTimer, startStudyTimer, stopStudyTimer, timerCurrentSec,
       renderTimer, fmtDur, fmtClock, yesterdayStr, dayEndMs, timerYesterdayTotal,
-      studyStreak, bestStudyStreak, dayTotalSec, shiftDateStr, streakCardHTML, mountainChartHTML, heatmapHTML },
+      studyStreak, bestStudyStreak, dayTotalSec, shiftDateStr, streakCardHTML, mountainChartHTML, heatmapHTML, setMountainRange },
   get state(){ return STATE; },
   get timer(){ return TIMER; },
   get timerHistory(){ return TIMER_HISTORY; },
@@ -1190,6 +1190,19 @@ t('timer tab renders streak, mountain chart and heatmap', () => {
   ok(h.indexOf('5h goal') >= 0, 'draws the 5h goal line');
   ok(h.indexOf('hm-grid') >= 0, 'renders the heatmap grid');
   ok(h.indexOf('hm-4') >= 0, 'a 5h+ day shows the goal-met heatmap tier');
+  ok(h.indexOf('mc-range') >= 0, 'shows the 7/15/30/60 range toggle');
+  global.__api.setUser(null); global.__api.resetTimer();
+});
+
+t('the mountain range toggle switches the window and sticks', () => {
+  global.__api.resetTimer(); global.__api.setToday(2026, 8, 25); global.__api.setUser({uid:'u1'});
+  global.__api.setTimer({date:'2026-08-25', accumulatedSec: 6*3600});
+  f.setMountainRange(60);
+  f.renderTimer();
+  const h = getEl('panel-timer').innerHTML;
+  ok(h.indexOf('last 60 days') >= 0, 'chart redraws to the 60-day window');
+  ok(/mc-range-btn active"[^>]*>60d/.test(h), 'the 60d button is marked active');
+  f.setMountainRange(30);   // restore default for later tests
   global.__api.setUser(null); global.__api.resetTimer();
 });
 

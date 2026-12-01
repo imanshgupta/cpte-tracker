@@ -419,6 +419,11 @@ body::before{content:"";position:fixed;inset:0;background:radial-gradient(circle
 .mc-dot.miss{fill:var(--accent)}
 .mc-dot.met{fill:#5fb98a}
 .mc-dot.today{stroke:var(--text);stroke-width:1.5}
+.mc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+.mc-range{display:flex;gap:4px;flex-shrink:0}
+.mc-range-btn{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;padding:3px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--dim);cursor:pointer;transition:all 0.15s}
+.mc-range-btn:hover{color:var(--muted)}
+.mc-range-btn.active{background:var(--accent);border-color:var(--accent);color:#1a0f00}
 /* contribution heatmap */
 .hm-wrap{overflow-x:auto;padding-bottom:4px;margin-top:4px}
 .hm-grid{display:flex;gap:3px;min-width:max-content}
