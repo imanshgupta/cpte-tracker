@@ -461,11 +461,18 @@ function daysBetween(a, b) {
 // refresher. Java/Spring runs a weekly rhythm (see streamForSlot); SQL gets its
 // own daily block; AWS and System Design share the small rotational slot.
 const SLOT_H = {a: 2, b: 4, c: 1, d: 1};
-// Slot A is a 2h block split in half: only ~1h/day of real GFG video runtime is
-// auto-scheduled, leaving the other 1h for practicing the problems yourself
-// (untracked). Once the video backlog is empty the slot hands over at the full
-// 2h, same as every other stream.
+// Slot A is a 2h block, but only ~1h/day of DSA work is auto-scheduled; the
+// other 1h hands over to the core chain. Each DSA unit is budgeted at twice its
+// video runtime (see DSA_PRACTICE_MULT) to cover the separate problem-solving
+// session, so a topic naturally spans ~2 days at this 1h/day pace. Once the
+// backlog is empty the slot hands over at the full 2h, like every other stream.
 const GFG_DAILY_VIDEO_H = 1;
+// Every GFG video needs a second, separate session to actually SOLVE the
+// problems after watching — so each DSA unit is budgeted at this multiple of
+// its raw video runtime (2 = watch once, practice once → ~2 days per topic).
+// This only scales the scheduler/ETA weight; the GFG tracker's own progress
+// bars and video durations read vid.s directly and are unaffected.
+const DSA_PRACTICE_MULT = 2;
 // Slot C is a 1h daily SQL block (a lighter touch — the weight is on
 // Java/Spring). Once the SQL course backlog is empty the block hands over to
 // Hands-on (then the rest of the core chain), so the slot is never idle.
@@ -571,7 +578,7 @@ function streamUnits(id) {
   if (id === 'dsa') {
     const out = [];
     GFG_MODULES.forEach(m => m.topics.forEach(t => {
-      t.v.forEach((vid, i) => out.push({s:'dsa', kind:'gfg', topic:t.id, topicName:t.name, name:vid.n, gname:m.name, idx:i+1, w:vid.s/3600}));
+      t.v.forEach((vid, i) => out.push({s:'dsa', kind:'gfg', topic:t.id, topicName:t.name, name:vid.n, gname:m.name, idx:i+1, w:(vid.s/3600)*DSA_PRACTICE_MULT}));
     }));
     return out;
   }
@@ -1183,7 +1190,7 @@ let _timerSyncError = false;       // last live-doc write failed (shown in UI, r
 let _timerLifecycleAttached = false;
 // Build tag shown on the timer tab so a stale (out-of-date) device is obvious
 // at a glance. Bump this together with CACHE_NAME in service-worker.js.
-const BUILD_VERSION = 'v47';
+const BUILD_VERSION = 'v48';
 
 function timerStorageKey() {
   return 'java-prep-timer-v1:' + (CURRENT_USER ? CURRENT_USER.uid : 'anon');

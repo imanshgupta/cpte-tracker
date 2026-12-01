@@ -49,7 +49,7 @@ const code = fs.readFileSync('ansh.js', 'utf8') + `
   reset(){ localStorage.removeItem(STORAGE_KEY); STATE = loadState(); invalidatePlan(); },
   setToday(y,m,d){ global.__TODAY=[y,m-1,d]; invalidatePlan(); },
   setUser(u){ CURRENT_USER = u; },
-  g:{ WEEKS, STREAMS, TRACK_DEFS, GFG_MODULES, SLOT_H, HANDOVER, PLAN_START, PLAN_END, GFG_DAILY_VIDEO_H, SQL_DAILY_H },
+  g:{ WEEKS, STREAMS, TRACK_DEFS, GFG_MODULES, SLOT_H, HANDOVER, PLAN_START, PLAN_END, GFG_DAILY_VIDEO_H, SQL_DAILY_H, DSA_PRACTICE_MULT },
   f:{ getPlan, invalidatePlan, assignmentFor, streamForSlot, slotMeta, toggleSlot, setTrackTopic,
       toggleModule, toggleTopic, toggleVideo, renderToday, renderWeeks, showWeek, renderGFG, renderTrackTab, renderBudget,
       renderRules, renderPace, renderDayContent, showTab, findDay, daysBetween, todayStr,
@@ -365,11 +365,21 @@ t('a behind stream caps each day at its budget — surplus shows as behind, not 
   ok(scheduled < todo, 'surplus SQL stays unscheduled: ' + scheduled + ' of ' + todo + ' placed');
   global.__api.setToday(2026, 8, 24);
 });
-t('DSA frees up spare Slot A sessions once its own budget is covered', () => {
-  const totalASlots = 188;
-  const dsaHoursFull = f.streamUnits('dsa').reduce((a, u) => a + u.w, 0);
-  const dsaSessionsNeeded = Math.ceil(dsaHoursFull / g.GFG_DAILY_VIDEO_H);
-  ok(dsaSessionsNeeded < totalASlots, 'DSA should need fewer than all 188 Slot A sessions: needs ' + dsaSessionsNeeded);
+t('each DSA unit is budgeted at 2x its raw video runtime (watch + solve)', () => {
+  // The practice multiplier doubles the scheduling weight so every topic gets a
+  // separate problem-solving session (~2 days per topic), without touching the
+  // GFG tracker's own progress (which reads vid.s directly).
+  eq(g.DSA_PRACTICE_MULT, 2, 'practice multiplier is 2');
+  let rawH = 0;
+  g.GFG_MODULES.forEach(m => m.topics.forEach(t => t.v.forEach(v => { rawH += v.s / 3600; })));
+  const weightedH = f.streamUnits('dsa').reduce((a, u) => a + u.w, 0);
+  ok(Math.abs(weightedH - rawH * g.DSA_PRACTICE_MULT) < 1e-6,
+     'DSA weight ' + weightedH.toFixed(1) + 'h = ' + g.DSA_PRACTICE_MULT + 'x raw ' + rawH.toFixed(1) + 'h');
+  // At 2x, DSA now saturates Slot A (consumes the block instead of donating a
+  // spare hour to the core chain) — it needs at least as many sessions as the
+  // ~1x case used to free up.
+  const dsaSessionsNeeded = Math.ceil(weightedH / g.GFG_DAILY_VIDEO_H);
+  ok(dsaSessionsNeeded > 150, 'DSA now needs most/all of its Slot A sessions: needs ' + dsaSessionsNeeded);
 });
 t('SQL frees up spare Slot C sessions once its own budget is covered', () => {
   let sqlSlots = 0;
@@ -741,8 +751,10 @@ t('items that fit are planned; over-capacity surplus falls back to plan end', ()
   resetLedger();
   const L = global.__api.state.baseline;
   // Streams whose content fits their sessions get every item a frozen date —
-  // nothing is crammed past a session's hour budget any more.
-  ['dsa','java','spring','sql','sd','aws','handson'].forEach(st => {
+  // nothing is crammed past a session's hour budget any more. (DSA is excluded:
+  // at the 2x practice multiplier it now saturates Slot A, so like Cloud a small
+  // surplus is left unscheduled rather than crammed — asserted below.)
+  ['java','spring','sql','sd','aws','handson'].forEach(st => {
     const miss = f.streamUnits(st).filter(u => !(f.unitKey(u) in L.planned)).length;
     eq(miss, 0, st + ' is fully planned');
   });
