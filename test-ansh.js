@@ -60,7 +60,7 @@ const code = fs.readFileSync('ansh.js', 'utf8') + `
       normalizeTimer, reconcileStudyTimer, startStudyTimer, stopStudyTimer, timerCurrentSec,
       renderTimer, fmtDur, fmtClock, yesterdayStr, dayEndMs, timerYesterdayTotal,
       studyStreak, bestStudyStreak, dayTotalSec, shiftDateStr, streakCardHTML, mountainChartHTML, heatmapHTML, setMountainRange,
-      applyRemoteTimer },
+      applyRemoteTimer, setTimerSync },
   get state(){ return STATE; },
   get timer(){ return TIMER; },
   get timerHistory(){ return TIMER_HISTORY; },
@@ -1130,6 +1130,29 @@ t('yesterday is the benchmark and the timer tab renders it from history', () => 
   ok(h.indexOf('2h') >= 0, 'shows the 2h benchmark total');
   ok(h.indexOf('Daily history') >= 0, 'has a daily history section');
   global.__api.setUser(null); global.__api.resetTimer(); global.__api.setToday(2026, 8, 24);
+});
+
+t('a bare timezone date-string mismatch does NOT reset a running timer', () => {
+  global.__api.resetTimer(); global.__api.setToday(2026, 8, 24); global.__api.setUser({uid:'u1'});
+  // Stored day is "ahead" of this device's clock (as if set in a later tz):
+  // dayEndMs('2026-08-25') is well after the pinned now, so the day isn't over.
+  global.__api.setTimer({date:'2026-08-25', accumulatedSec: 4*3600, running:true, startedAt: f.dayEndMs('2026-08-24')});
+  const rolled = f.reconcileStudyTimer();
+  ok(!rolled, 'no rollover — the stored day has not actually ended on the clock');
+  eq(global.__api.timer.accumulatedSec, 4*3600, 'running time is preserved');
+  ok(global.__api.timer.running, 'timer stays running');
+  global.__api.setUser(null); global.__api.resetTimer();
+});
+
+t('sync status flag drives the badge text', () => {
+  f.setTimerSync(true);
+  global.__api.resetTimer(); global.__api.setToday(2026, 8, 24); global.__api.setUser({uid:'u1'});
+  f.renderTimer();
+  ok(getEl('panel-timer').innerHTML.indexOf('not synced') >= 0, 'shows the not-synced warning when a write failed');
+  f.setTimerSync(false);
+  f.renderTimer();
+  ok(getEl('panel-timer').innerHTML.indexOf('build ') >= 0, 'shows the build tag');
+  global.__api.setUser(null); global.__api.resetTimer();
 });
 
 t('a remote update cannot wipe a running timer (stale-client guard)', () => {

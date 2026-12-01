@@ -1179,6 +1179,11 @@ let _timerLastWrite = 0;           // stamp of our own live-doc write (echo guar
 let _timerApplyingRemote = false;  // suppress writes while applying a remote snapshot
 const MC_RANGES = [7, 15, 30, 60]; // mountain-chart window options (60 = full kept history)
 let _mcRange = 30;                 // currently selected window
+let _timerSyncError = false;       // last live-doc write failed (shown in UI, retried)
+let _timerLifecycleAttached = false;
+// Build tag shown on the timer tab so a stale (out-of-date) device is obvious
+// at a glance. Bump this together with CACHE_NAME in service-worker.js.
+const BUILD_VERSION = 'v47';
 
 function timerStorageKey() {
   return 'java-prep-timer-v1:' + (CURRENT_USER ? CURRENT_USER.uid : 'anon');
@@ -1307,6 +1312,34 @@ function initTimer(uid) {
   listenTimerLive(uid);
   loadTimerHistory(uid);
   ensureTimerTick();
+  attachTimerLifecycle();
+}
+
+// Update the "synced / not synced" indicator and refresh any visible badge.
+function setTimerSync(hasError) {
+  if (_timerSyncError === hasError) return;
+  _timerSyncError = hasError;
+  try {
+    document.querySelectorAll('.timer-sync').forEach(e => {
+      e.className = 'timer-sync ' + (hasError ? 'err' : 'ok');
+      e.textContent = hasError ? '⚠ not synced' : '✓ synced';
+    });
+  } catch (e) {}
+}
+
+// Flush the running clock durably when the app is backgrounded or closed, and
+// retry a failed sync when it comes back — all event-driven (no write stream).
+function attachTimerLifecycle() {
+  if (_timerLifecycleAttached || typeof document === 'undefined' || !document.addEventListener) return;
+  _timerLifecycleAttached = true;
+  const flush = () => { if (CURRENT_USER && TIMER && TIMER.running) persistTimerLive(); };
+  try {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flush();         // backgrounded → bank it
+      else if (_timerSyncError) persistTimerLive();               // back in front → retry
+    });
+    window.addEventListener('pagehide', flush);                   // closing/navigating away
+  } catch (e) {}
 }
 
 // Mirror today's live interval to the tiny live doc (and localStorage). Called
@@ -1324,7 +1357,7 @@ function persistTimerLive() {
       date: TIMER.date, accumulatedSec: Math.round(TIMER.accumulatedSec),
       running: TIMER.running, startedAt: TIMER.startedAt || null,
       sessions: TIMER.sessions, lastUpdated: stamp
-    }).catch(() => {});
+    }).then(() => { setTimerSync(false); }).catch(() => { setTimerSync(true); });
   } catch(e) {}
 }
 
@@ -1333,7 +1366,8 @@ function finalizeDayRemote(date, entry) {
   if (!CURRENT_USER || !window.firestoreSetDoc || !window.firestoreDoc) return;
   try {
     const ref = window.firestoreDoc(window.firebaseDB, 'ansh_tracker', CURRENT_USER.uid, 'studyDays', date);
-    window.firestoreSetDoc(ref, {date, total: entry.total, sessions: entry.sessions, savedAt: Date.now()}).catch(() => {});
+    window.firestoreSetDoc(ref, {date, total: entry.total, sessions: entry.sessions, savedAt: Date.now()})
+      .then(() => { setTimerSync(false); }).catch(() => { setTimerSync(true); });
   } catch(e) {}
   pruneHistoryRemote();
 }
@@ -1454,6 +1488,14 @@ function reconcileStudyTimer() {
   normalizeTimer(TIMER);
   const today = todayStr();
   if (TIMER.date === today) return false;
+
+  // SAFETY (timezone-proof): only roll over once the real clock has actually
+  // passed the END of the stored day. A device in a different timezone can
+  // compute a different `todayStr()` string for the very same moment; without
+  // this check that bare string mismatch would falsely "roll over" mid-session
+  // and reset a running timer. Anchoring the decision to absolute time vs the
+  // stored day's own midnight means a day only ends when it genuinely has.
+  if (Date.now() < dayEndMs(TIMER.date)) return false;
 
   // Close out the running interval at the prior day's midnight.
   if (TIMER.running && TIMER.startedAt) {
@@ -1768,7 +1810,11 @@ function renderTimer() {
     ${heatmapHTML(14)}
     ${bars}
     ${sessionsCard}
-    ${histCard}`;
+    ${histCard}
+    <div class="timer-foot">
+      <span class="timer-sync ${_timerSyncError ? 'err' : 'ok'}">${_timerSyncError ? '⚠ not synced' : '✓ synced'}</span>
+      <span class="timer-build">build ${BUILD_VERSION}</span>
+    </div>`;
 
   ensureTimerTick();
 }

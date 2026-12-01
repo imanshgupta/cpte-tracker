@@ -439,6 +439,11 @@ body::before{content:"";position:fixed;inset:0;background:radial-gradient(circle
 .hm-legend{display:flex;align-items:center;gap:5px;margin-top:11px;font-size:10px;color:var(--dim);font-family:'JetBrains Mono',monospace;flex-wrap:wrap}
 .hm-legend .hm-cell{width:11px;height:11px}
 .hm-legend-note{margin-left:6px}
+/* timer footer: sync status + build tag */
+.timer-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;padding:0 2px;font-family:'JetBrains Mono',monospace;font-size:10px}
+.timer-sync.ok{color:#5fb98a}
+.timer-sync.err{color:#e0533b}
+.timer-build{color:var(--dim)}
 </style>
 </head>
 <body>
