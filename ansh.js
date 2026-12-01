@@ -1210,6 +1210,58 @@ function timerYesterdayTotal() {
   return (e && e.total) || 0;
 }
 
+// ── Streak & daily totals ──────────────────────────────────────────────────
+// The daily minimum that keeps a study streak alive. Miss it and the streak
+// resets to 0 at midnight (loss aversion — you won't want to be the day that
+// breaks the chain).
+const STREAK_MIN_SEC = 5 * 3600;   // 5h/day
+
+// Studied seconds for a date: live clock for today, banked total for past days.
+function dayTotalSec(dateStr) {
+  if (dateStr === todayStr()) return timerCurrentSec();
+  const e = TIMER_HISTORY[dateStr];
+  return (e && e.total) || 0;
+}
+
+// Step a YYYY-MM-DD string by n days (n may be negative), in local time.
+function shiftDateStr(dateStr, n) {
+  const [y, mo, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, mo-1, d + n);
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+}
+function dowOf(dateStr) {
+  const [y, mo, d] = dateStr.split('-').map(Number);
+  return new Date(y, mo-1, d).getDay();   // 0=Sun … 6=Sat
+}
+
+// Current streak: consecutive days meeting the 5h minimum, ending today (if
+// today already hit it) or yesterday (today still in progress / at risk).
+function studyStreak() {
+  const MIN = STREAK_MIN_SEC;
+  const today = todayStr();
+  const todaySec = timerCurrentSec();
+  const todayMet = todaySec >= MIN;
+  let count = 0;
+  let cur = todayMet ? today : shiftDateStr(today, -1);
+  while (dayTotalSec(cur) >= MIN) { count++; cur = shiftDateStr(cur, -1); }
+  return { count, todayMet, todaySec, needSec: Math.max(0, MIN - todaySec), min: MIN };
+}
+
+// Longest run of consecutive 5h+ days across the kept history (incl. today).
+function bestStudyStreak() {
+  const MIN = STREAK_MIN_SEC;
+  const met = new Set(Object.keys(TIMER_HISTORY).filter(d => (TIMER_HISTORY[d].total || 0) >= MIN));
+  if (timerCurrentSec() >= MIN) met.add(todayStr());
+  let best = 0;
+  met.forEach(d => {
+    if (met.has(shiftDateStr(d, -1))) return;   // only count a run from its start
+    let n = 0, cur = d;
+    while (met.has(cur)) { n++; cur = shiftDateStr(cur, 1); }
+    if (n > best) best = n;
+  });
+  return best;
+}
+
 // ── Per-account persistence ────────────────────────────────────────────────
 function saveTimerLocal() {
   try {
@@ -1489,6 +1541,127 @@ function timerStripHTML() {
   </div>`;
 }
 
+// ── Streak card: the loss-aversion nudge ───────────────────────────────────
+function streakCardHTML() {
+  const s = studyStreak();
+  const best = bestStudyStreak();
+  const minLabel = fmtDur(s.min);
+  let state, msg;
+  if (s.todayMet) {
+    state = 'safe';
+    msg = `✓ ${minLabel}+ logged today — the streak is safe.`;
+  } else if (s.count > 0) {
+    state = 'risk';
+    msg = `⚠️ Study <b>${fmtDur(s.needSec)}</b> more today (need ${minLabel}) or this streak resets to <b>0</b> at midnight.`;
+  } else {
+    state = 'none';
+    msg = s.todaySec > 0
+      ? `Hit ${minLabel} today to start a streak — <b>${fmtDur(s.needSec)}</b> to go.`
+      : `No active streak. Log ${minLabel} today to start one.`;
+  }
+  const flame = s.count > 0 ? '🔥' : '·';
+  return `<div class="streak-card ${state}">
+    <div class="streak-num">
+      <span class="streak-flame">${flame}</span>
+      <span class="streak-count">${s.count}</span>
+      <span class="streak-unit">day${s.count === 1 ? '' : 's'}<br>streak</span>
+    </div>
+    <div class="streak-body">
+      <div class="streak-head">${minLabel}/day streak${best > 0 ? ` · best ${best}` : ''}</div>
+      <div class="streak-msg ${state}">${msg}</div>
+    </div>
+  </div>`;
+}
+
+// ── "Mountain" chart: an area/line flow of daily study over recent days.
+//    The line rises on strong days and drops into the valleys on weak ones;
+//    a dashed line marks the 5h goal, dots turn green on days that cleared it.
+function mountainChartHTML(daysBack) {
+  daysBack = daysBack || 30;
+  const today = todayStr();
+  const data = [];
+  for (let i = daysBack - 1; i >= 0; i--) {
+    const d = shiftDateStr(today, -i);
+    data.push({ date: d, sec: dayTotalSec(d) });
+  }
+  const anyData = data.some(p => p.sec > 0);
+  const W = 640, H = 170, padL = 30, padR = 10, padT = 12, padB = 20;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const maxSec = Math.max(STREAK_MIN_SEC * 1.15, ...data.map(p => p.sec), 1);
+  const n = data.length;
+  const X = i => padL + (n === 1 ? innerW / 2 : innerW * i / (n - 1));
+  const Y = sec => padT + innerH * (1 - sec / maxSec);
+  const pts = data.map((p, i) => `${X(i).toFixed(1)},${Y(p.sec).toFixed(1)}`);
+  const linePath = 'M' + pts.join(' L');
+  const areaPath = `M${X(0).toFixed(1)},${(padT + innerH).toFixed(1)} L${pts.join(' L')} L${X(n - 1).toFixed(1)},${(padT + innerH).toFixed(1)} Z`;
+
+  // Horizontal hour gridlines + labels.
+  const topH = Math.ceil(maxSec / 3600);
+  let grid = '';
+  for (let h = 0; h <= topH; h++) {
+    if (h !== 0 && h !== topH && h % 2 !== 0) continue;   // even hours + the top
+    const gy = Y(h * 3600).toFixed(1);
+    grid += `<line class="mc-grid" x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}"></line>`;
+    grid += `<text class="mc-axis" x="${padL - 4}" y="${(+gy + 3).toFixed(1)}" text-anchor="end">${h}h</text>`;
+  }
+  const goalY = Y(STREAK_MIN_SEC).toFixed(1);
+  const goalLine = `<line class="mc-goal" x1="${padL}" y1="${goalY}" x2="${W - padR}" y2="${goalY}"></line>
+    <text class="mc-goal-lbl" x="${W - padR}" y="${(+goalY - 4).toFixed(1)}" text-anchor="end">5h goal</text>`;
+
+  // Dots: green when the day cleared the goal, accent otherwise; today ringed.
+  const dots = data.map((p, i) => {
+    if (p.sec === 0 && p.date !== today) return '';
+    const cls = p.sec >= STREAK_MIN_SEC ? 'met' : 'miss';
+    return `<circle class="mc-dot ${cls}${p.date === today ? ' today' : ''}" cx="${X(i).toFixed(1)}" cy="${Y(p.sec).toFixed(1)}" r="${p.date === today ? 3.5 : 2.4}"><title>${fmtDate(p.date)} · ${p.sec > 0 ? fmtDur(p.sec) : 'no study'}</title></circle>`;
+  }).join('');
+
+  // X labels: first, middle, last date.
+  const idxs = n > 1 ? [0, Math.floor((n - 1) / 2), n - 1] : [0];
+  const xlabels = idxs.map(i => `<text class="mc-axis" x="${X(i).toFixed(1)}" y="${H - 4}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${fmtDate(data[i].date)}</text>`).join('');
+
+  return `<div class="card"><div class="lbl">Daily study · last ${daysBack} days</div>
+    <svg class="mc-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Daily study time over the last ${daysBack} days">
+      <defs><linearGradient id="mcgrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.38"></stop>
+        <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.02"></stop>
+      </linearGradient></defs>
+      ${grid}
+      <path class="mc-area" d="${areaPath}"></path>
+      <path class="mc-line" d="${linePath}"></path>
+      ${goalLine}
+      ${dots}
+      ${xlabels}
+    </svg>
+    ${anyData ? '' : '<div class="timer-empty" style="padding:6px 0 0">No study logged in this window yet — the line lifts as you log days.</div>'}
+  </div>`;
+}
+
+// ── GitHub-style contribution heatmap of daily study minutes.
+function heatmapHTML(weeks) {
+  weeks = weeks || 14;   // ~3+ months, within the 90-day retention window
+  const today = todayStr();
+  const thisSunday = shiftDateStr(today, -dowOf(today));
+  const startSunday = shiftDateStr(thisSunday, -7 * (weeks - 1));
+  let cols = '';
+  for (let w = 0; w < weeks; w++) {
+    let cells = '';
+    for (let dow = 0; dow < 7; dow++) {
+      const d = shiftDateStr(startSunday, w * 7 + dow);
+      if (d > today) { cells += `<div class="hm-cell hm-future"></div>`; continue; }
+      const sec = dayTotalSec(d);
+      const tier = sec === 0 ? 0 : sec < 3600 ? 1 : sec < 3 * 3600 ? 2 : sec < STREAK_MIN_SEC ? 3 : 4;
+      cells += `<div class="hm-cell hm-${tier}${d === today ? ' hm-today' : ''}" title="${fmtDate(d)} · ${sec > 0 ? fmtDur(sec) : 'no study'}"></div>`;
+    }
+    cols += `<div class="hm-col">${cells}</div>`;
+  }
+  return `<div class="card"><div class="lbl">Study heatmap · last ${weeks} weeks</div>
+    <div class="hm-wrap"><div class="hm-grid">${cols}</div></div>
+    <div class="hm-legend"><span>Less</span>
+      <span class="hm-cell hm-0"></span><span class="hm-cell hm-1"></span><span class="hm-cell hm-2"></span><span class="hm-cell hm-3"></span><span class="hm-cell hm-4"></span>
+      <span>More</span><span class="hm-legend-note">green = 5h+ goal met</span></div>
+  </div>`;
+}
+
 function renderTimer() {
   const el = document.getElementById('panel-timer');
   if (!el) return;
@@ -1555,6 +1728,9 @@ function renderTimer() {
         ? 'Running. Click Stop when you break — it banks the time and resumes on the next Start. Never stops on its own until midnight.'
         : 'Click Start when you sit to study. Stacks across the day; resets and logs automatically at midnight.'}</div>
     </div>
+    ${streakCardHTML()}
+    ${mountainChartHTML(30)}
+    ${heatmapHTML(14)}
     ${bars}
     ${sessionsCard}
     ${histCard}`;

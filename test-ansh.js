@@ -58,7 +58,8 @@ const code = fs.readFileSync('ansh.js', 'utf8') + `
       ledgerChip, gfgTopicChip, renderLateBanner, unitKey, addDays,
       programFinish, renderFinishFlash, slipFlag,
       normalizeTimer, reconcileStudyTimer, startStudyTimer, stopStudyTimer, timerCurrentSec,
-      renderTimer, fmtDur, fmtClock, yesterdayStr, dayEndMs, timerYesterdayTotal },
+      renderTimer, fmtDur, fmtClock, yesterdayStr, dayEndMs, timerYesterdayTotal,
+      studyStreak, bestStudyStreak, dayTotalSec, shiftDateStr, streakCardHTML, mountainChartHTML, heatmapHTML },
   get state(){ return STATE; },
   get timer(){ return TIMER; },
   get timerHistory(){ return TIMER_HISTORY; },
@@ -1133,6 +1134,63 @@ t('yesterday is the benchmark and the timer tab renders it from history', () => 
 t('fmtDur / fmtClock format sensibly', () => {
   eq(f.fmtDur(0), '0s'); eq(f.fmtDur(90), '1m'); eq(f.fmtDur(3600), '1h'); eq(f.fmtDur(5400), '1h 30m');
   eq(f.fmtClock(0), '0:00'); eq(f.fmtClock(65), '1:05'); eq(f.fmtClock(3665), '1:01:05');
+});
+
+t('streak counts consecutive 5h+ days ending today', () => {
+  global.__api.resetTimer(); global.__api.setToday(2026, 8, 25);
+  // today banked 5h (meets the minimum), yesterday 6h, day before 2h (misses)
+  global.__api.setTimer({date:'2026-08-25', accumulatedSec: 5*3600});
+  global.__api.setHistory({
+    '2026-08-24': {total: 6*3600, sessions: []},
+    '2026-08-23': {total: 2*3600, sessions: []},
+  });
+  const s = f.studyStreak();
+  eq(s.count, 2, 'today + yesterday both cleared 5h, day before broke it');
+  ok(s.todayMet, 'today met the minimum');
+});
+
+t('an unmet today keeps the streak alive but flags it at risk', () => {
+  global.__api.resetTimer(); global.__api.setToday(2026, 8, 25);
+  global.__api.setTimer({date:'2026-08-25', accumulatedSec: 2*3600});  // only 2h today
+  global.__api.setHistory({'2026-08-24': {total: 5*3600, sessions: []}});
+  const s = f.studyStreak();
+  eq(s.count, 1, 'yesterday still counts — the live streak is 1, at risk today');
+  ok(!s.todayMet, 'today has not hit 5h yet');
+  eq(s.needSec, 3*3600, '3h still needed today to keep it');
+});
+
+t('a missed day resets the streak to zero', () => {
+  global.__api.resetTimer(); global.__api.setToday(2026, 8, 25);
+  global.__api.setTimer({date:'2026-08-25', accumulatedSec: 0});
+  global.__api.setHistory({'2026-08-24': {total: 2*3600, sessions: []}});  // yesterday missed
+  eq(f.studyStreak().count, 0, 'no active streak when yesterday also missed');
+});
+
+t('best streak finds the longest historical run', () => {
+  global.__api.resetTimer(); global.__api.setToday(2026, 8, 25);
+  global.__api.setTimer({date:'2026-08-25', accumulatedSec: 0});
+  global.__api.setHistory({
+    '2026-08-20': {total: 6*3600, sessions: []},
+    '2026-08-21': {total: 6*3600, sessions: []},
+    '2026-08-22': {total: 6*3600, sessions: []},   // a 3-day run
+    '2026-08-23': {total: 1*3600, sessions: []},   // break
+    '2026-08-24': {total: 6*3600, sessions: []},   // a 1-day run
+  });
+  eq(f.bestStudyStreak(), 3, 'longest consecutive 5h+ run is 3');
+});
+
+t('timer tab renders streak, mountain chart and heatmap', () => {
+  global.__api.resetTimer(); global.__api.setToday(2026, 8, 25); global.__api.setUser({uid:'u1'});
+  global.__api.setTimer({date:'2026-08-25', accumulatedSec: 6*3600});
+  global.__api.setHistory({'2026-08-24': {total: 6*3600, sessions: []}});
+  f.renderTimer();
+  const h = getEl('panel-timer').innerHTML;
+  ok(h.indexOf('streak') >= 0, 'shows the streak card');
+  ok(h.indexOf('mc-line') >= 0, 'renders the mountain line chart');
+  ok(h.indexOf('5h goal') >= 0, 'draws the 5h goal line');
+  ok(h.indexOf('hm-grid') >= 0, 'renders the heatmap grid');
+  ok(h.indexOf('hm-4') >= 0, 'a 5h+ day shows the goal-met heatmap tier');
+  global.__api.setUser(null); global.__api.resetTimer();
 });
 
 global.__api.setToday(2026, 8, 24);
