@@ -60,7 +60,8 @@ const code = fs.readFileSync('ansh.js', 'utf8') + `
       normalizeTimer, reconcileStudyTimer, startStudyTimer, stopStudyTimer, timerCurrentSec,
       renderTimer, fmtDur, fmtClock, yesterdayStr, dayEndMs, timerYesterdayTotal,
       studyStreak, bestStudyStreak, dayTotalSec, shiftDateStr, streakCardHTML, mountainChartHTML, heatmapHTML, setMountainRange,
-      applyRemoteTimer, setTimerSync },
+      applyRemoteTimer, setTimerSync,
+      healTimerClosedGap, boundedLiveSec, markTimerSeen, readTimerSeen, timerIsFresh, dayStartMs, remoteTimerSec },
   get state(){ return STATE; },
   get timer(){ return TIMER; },
   get timerHistory(){ return TIMER_HISTORY; },
@@ -1184,6 +1185,62 @@ t('a genuine remote Stop (more/equal time) is still applied', () => {
   f.applyRemoteTimer({date:'2026-08-24', accumulatedSec: 7200, running:false, startedAt:null, sessions:[{start:1,end:2,sec:7200}]});
   eq(global.__api.timer.accumulatedSec, 7200, 'the larger stopped state is adopted');
   ok(!global.__api.timer.running, 'and we stop too');
+  global.__api.setUser(null); global.__api.resetTimer();
+});
+
+t('boundedLiveSec caps a stale/corrupt startedAt and never goes negative', () => {
+  const now = Date.now();
+  // an ancient startedAt (100h ago) can represent at most that day's own elapsed (<=24h)
+  const capped = f.boundedLiveSec(now - 100*3600*1000, '2026-08-23');
+  ok(capped <= 24*3600 + 1, 'ancient startedAt capped to <=24h: ' + capped);
+  ok(capped > 23*3600, 'and credits the full day it legitimately had: ' + capped);
+  // a future startedAt yields 0, not a negative clock
+  eq(f.boundedLiveSec(now + 3600*1000, '2026-08-24'), 0, 'future startedAt = 0');
+});
+
+t('the heartbeat marks freshness and ages out', () => {
+  global.__api.setUser({uid:'u1'});
+  f.markTimerSeen();
+  ok(f.timerIsFresh(), 'fresh right after markTimerSeen');
+  global.localStorage.setItem('java-prep-timer-v1:u1:seen', String(Date.now() - 10*60*1000)); // 10m ago
+  ok(!f.timerIsFresh(), 'stale once past the gap window');
+  global.__api.setUser(null);
+});
+
+t('closed-app gap is healed: hours while the app was shut are not credited', () => {
+  global.__api.setUser({uid:'u1'}); global.__api.setToday(2026, 8, 24);
+  const now = Date.now();
+  global.__api.resetTimer();
+  global.__api.setTimer({date:'2026-08-24', running:true, startedAt: now - 10*3600*1000, accumulatedSec:0});
+  global.localStorage.setItem('java-prep-timer-v1:u1:seen', String(now - 6*3600*1000)); // last open 6h ago
+  const healed = f.healTimerClosedGap();
+  ok(healed, 'a long closed gap heals');
+  eq(global.__api.timer.startedAt, now - 4*3600*1000, 'startedAt advanced past the 6h closed gap (that time is dropped)');
+  global.__api.setUser(null); global.__api.resetTimer();
+});
+
+t('no heal when the app was continuously open (fresh heartbeat)', () => {
+  global.__api.setUser({uid:'u1'}); global.__api.setToday(2026, 8, 24);
+  const now = Date.now();
+  global.__api.resetTimer();
+  global.__api.setTimer({date:'2026-08-24', running:true, startedAt: now - 2*3600*1000, accumulatedSec:0});
+  f.markTimerSeen();                       // open right now
+  ok(!f.healTimerClosedGap(), 'a fresh session is never healed');
+  eq(global.__api.timer.startedAt, now - 2*3600*1000, 'startedAt untouched');
+  global.__api.setUser(null); global.__api.resetTimer();
+});
+
+t('a stale local (app was closed) cannot shove its clock over a correct remote', () => {
+  global.__api.setUser({uid:'u1'}); global.__api.setToday(2026, 8, 24);
+  const now = Date.now();
+  global.__api.resetTimer();
+  // local looks "running" but this device has been closed for hours → stale/suspect
+  global.__api.setTimer({date:'2026-08-24', running:true, startedAt: now - 9*3600*1000, accumulatedSec:0});
+  global.localStorage.setItem('java-prep-timer-v1:u1:seen', String(now - 7*3600*1000));
+  ok(!f.timerIsFresh(), 'local is stale');
+  // the correct state (2:45 banked) arrives from the device that actually ran it
+  f.applyRemoteTimer({date:'2026-08-24', accumulatedSec: 9900, running:false, startedAt:null, sessions:[{start:1,end:2,sec:9900}]});
+  eq(global.__api.timer.accumulatedSec, 9900, 'the correct remote is adopted — no stale-local clobber (the 9h-jump bug)');
   global.__api.setUser(null); global.__api.resetTimer();
 });
 

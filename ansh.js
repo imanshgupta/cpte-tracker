@@ -1190,10 +1190,40 @@ let _timerSyncError = false;       // last live-doc write failed (shown in UI, r
 let _timerLifecycleAttached = false;
 // Build tag shown on the timer tab so a stale (out-of-date) device is obvious
 // at a glance. Bump this together with CACHE_NAME in service-worker.js.
-const BUILD_VERSION = 'v48';
+const BUILD_VERSION = 'v49';
 
 function timerStorageKey() {
   return 'java-prep-timer-v1:' + (CURRENT_USER ? CURRENT_USER.uid : 'anon');
+}
+
+// ── Heartbeat: the last moment THIS device was actually open with the timer in
+//    view. Kept in its own tiny localStorage key (no Firebase cost, and not
+//    bundled into the big timer blob so it can be written every second cheaply).
+//    Used to tell a genuinely-running session from a stale one that was left
+//    "running" while the app sat closed — the latter must NOT credit the gap.
+const TIMER_GAP_MS = 90 * 1000;    // away longer than this = app was closed/asleep
+function timerSeenKey() { return timerStorageKey() + ':seen'; }
+function markTimerSeen() { try { localStorage.setItem(timerSeenKey(), String(Date.now())); } catch (e) {} }
+function readTimerSeen() {
+  try { const v = parseInt(localStorage.getItem(timerSeenKey()), 10); return isNaN(v) ? 0 : v; } catch (e) { return 0; }
+}
+function timerIsFresh() { const s = readTimerSeen(); return s > 0 && (Date.now() - s) <= TIMER_GAP_MS; }
+
+// A running session was left open across an app close/suspend: the wall-clock
+// gap since this device was last seen is time the app wasn't even open, so it
+// must not be credited (same rule the midnight rollover applies, but within the
+// day too). Advance startedAt past the gap — the timer keeps running, it just
+// doesn't retroactively bank the closed interval. Returns true if it healed.
+function healTimerClosedGap() {
+  if (!TIMER || !TIMER.running || typeof TIMER.startedAt !== 'number') return false;
+  const seen = readTimerSeen();
+  if (!seen) { markTimerSeen(); return false; }
+  const gap = Date.now() - seen;
+  if (gap <= TIMER_GAP_MS) return false;
+  TIMER.startedAt = Math.min(Date.now(), TIMER.startedAt + gap);
+  markTimerSeen();
+  persistTimerLive();
+  return true;
 }
 
 function yesterdayStr() {
@@ -1205,6 +1235,23 @@ function yesterdayStr() {
 function dayEndMs(dateStr) {
   const [y, mo, d] = dateStr.split('-').map(Number);
   return new Date(y, mo-1, d+1, 0, 0, 0, 0).getTime();
+}
+// Local epoch-ms of the midnight that STARTS dateStr (00:00 of that day).
+function dayStartMs(dateStr) {
+  const [y, mo, d] = dateStr.split('-').map(Number);
+  return new Date(y, mo-1, d, 0, 0, 0, 0).getTime();
+}
+// Seconds a running interval started at `startedAt` represents for `dateStr`,
+// HARD-BOUNDED so a stale/corrupt startedAt can never inflate the clock: never
+// negative, and never more than the time elapsed since that day began (≤24h).
+function boundedLiveSec(startedAt, dateStr) {
+  if (typeof startedAt !== 'number') return 0;
+  const now = Date.now();
+  let s = (now - startedAt) / 1000;
+  if (s < 0) s = 0;
+  const sinceDayStart = (now - dayStartMs(dateStr)) / 1000;
+  if (sinceDayStart >= 0 && s > sinceDayStart) s = sinceDayStart;
+  return s;
 }
 
 // Oldest date we keep in history; anything strictly before it is pruned.
@@ -1310,6 +1357,8 @@ function loadTimerLocal() {
   }
 
   reconcileStudyTimer();
+  healTimerClosedGap();   // don't credit time spent while the app was closed today
+  markTimerSeen();
   pruneHistoryCache();
   saveTimerLocal();
 }
@@ -1339,11 +1388,16 @@ function setTimerSync(hasError) {
 function attachTimerLifecycle() {
   if (_timerLifecycleAttached || typeof document === 'undefined' || !document.addEventListener) return;
   _timerLifecycleAttached = true;
-  const flush = () => { if (CURRENT_USER && TIMER && TIMER.running) persistTimerLive(); };
+  const flush = () => { markTimerSeen(); if (CURRENT_USER && TIMER && TIMER.running) persistTimerLive(); };
   try {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') flush();         // backgrounded → bank it
-      else if (_timerSyncError) persistTimerLive();               // back in front → retry
+      if (document.visibilityState === 'hidden') { flush(); }      // backgrounded → bank it + stamp
+      else {                                                       // back in front
+        const healed = healTimerClosedGap();                       // drop any closed-app gap
+        markTimerSeen();
+        if (healed) { rerenderTimerPanels(); ensureTimerTick(); }
+        else if (_timerSyncError) persistTimerLive();              // retry a failed sync
+      }
     });
     window.addEventListener('pagehide', flush);                   // closing/navigating away
   } catch (e) {}
@@ -1425,7 +1479,7 @@ function listenTimerLive(uid) {
 // Live seconds represented by a remote live-doc payload.
 function remoteTimerSec(r) {
   let s = (typeof r.accumulatedSec === 'number' && r.accumulatedSec > 0) ? r.accumulatedSec : 0;
-  if (r.running && typeof r.startedAt === 'number') s += Math.max(0, (Date.now() - r.startedAt) / 1000);
+  if (r.running && typeof r.startedAt === 'number') s += boundedLiveSec(r.startedAt, r.date);
   return s;
 }
 
@@ -1436,10 +1490,26 @@ function applyRemoteTimer(r) {
   // So if the incoming state has materially less time than ours for today, we
   // reject it and re-assert our own value to heal the shared doc — this is what
   // stops one bad client from zeroing a running timer on every device.
+  // Two-part anti-clobber guard for the SAME day:
+  //   (1) DURABLE banked time (accumulatedSec from stopped sessions) must never
+  //       be reduced by a remote — that is always a reset/wipe, so reject it and
+  //       re-assert our value. This is what stopped the original cross-device
+  //       zeroing of a running timer.
+  //   (2) The volatile LIVE running interval may ALSO be defended against a
+  //       smaller remote, but ONLY when this device is FRESH (open within the
+  //       heartbeat window). A stale local — a session left "running" while the
+  //       app sat closed — is itself suspect and must not push its (possibly
+  //       inflated) clock across devices. This is the fix for a phone reopened
+  //       after hours shoving a phantom 9h over a correct, actively-running PC;
+  //       boundedLiveSec + the closed-gap heal keep that value from ballooning,
+  //       and this stops whatever is left from propagating.
   try {
     if (r && r.date === TIMER.date) {
-      const localSec = timerCurrentSec();
-      if (remoteTimerSec(r) + 5 < localSec && localSec > 0) {
+      const localBanked  = TIMER.accumulatedSec || 0;
+      const remoteBanked = (typeof r.accumulatedSec === 'number' && r.accumulatedSec > 0) ? r.accumulatedSec : 0;
+      const bankedWipe = remoteBanked + 5 < localBanked;
+      const liveWipe   = timerIsFresh() && remoteTimerSec(r) + 5 < timerCurrentSec();
+      if ((bankedWipe || liveWipe) && timerCurrentSec() > 0) {
         persistTimerLive();    // push our (larger, correct) state back out
         rerenderTimerPanels();
         return;
@@ -1449,6 +1519,7 @@ function applyRemoteTimer(r) {
   _timerApplyingRemote = true;
   TIMER = normalizeTimer({date: r.date, accumulatedSec: r.accumulatedSec, running: r.running, startedAt: r.startedAt, sessions: r.sessions});
   reconcileStudyTimer();     // the remote device's "today" may already be stale here
+  markTimerSeen();           // adopted state is fresh as of now — don't heal a gap against it
   saveTimerLocal();
   rerenderTimerPanels();
   ensureTimerTick();
@@ -1481,7 +1552,7 @@ function fmtTimeOfDay(ms) {
 // Seconds studied so far today = banked intervals + the live interval if running.
 function timerCurrentSec() {
   let sec = TIMER.accumulatedSec || 0;
-  if (TIMER.running && TIMER.startedAt) sec += Math.max(0, (Date.now() - TIMER.startedAt) / 1000);
+  if (TIMER.running && TIMER.startedAt) sec += boundedLiveSec(TIMER.startedAt, TIMER.date);
   return sec;
 }
 
@@ -1504,11 +1575,14 @@ function reconcileStudyTimer() {
   // stored day's own midnight means a day only ends when it genuinely has.
   if (Date.now() < dayEndMs(TIMER.date)) return false;
 
-  // Close out the running interval at the prior day's midnight.
+  // Close out the running interval at the prior day's midnight. Bound the start
+  // to that day's own 00:00 so a corrupt/early startedAt can't over-credit, and
+  // cap the end at midnight so closed-app hours past midnight are never banked.
   if (TIMER.running && TIMER.startedAt) {
     const end = Math.min(dayEndMs(TIMER.date), Date.now());
-    const sec = Math.max(0, Math.round((end - TIMER.startedAt) / 1000));
-    if (sec > 0) { TIMER.sessions.push({start: TIMER.startedAt, end, sec}); TIMER.accumulatedSec += sec; }
+    const start = Math.max(TIMER.startedAt, dayStartMs(TIMER.date));
+    const sec = Math.max(0, Math.round((end - start) / 1000));
+    if (sec > 0) { TIMER.sessions.push({start, end, sec}); TIMER.accumulatedSec += sec; }
   }
   // Finalize the day into history (only if it had activity).
   if (TIMER.accumulatedSec > 0 || TIMER.sessions.length) {
@@ -1533,6 +1607,7 @@ function startStudyTimer() {
   if (TIMER.running) return;
   TIMER.running = true;
   TIMER.startedAt = Date.now();
+  markTimerSeen();
   persistTimerLive();
   rerenderTimerPanels();
   ensureTimerTick();
@@ -1542,8 +1617,9 @@ function stopStudyTimer() {
   if (!CURRENT_USER) return;
   reconcileStudyTimer();
   if (!TIMER.running) return;
+  healTimerClosedGap();                                  // drop any closed-app gap before banking
   const end = Date.now();
-  const sec = Math.max(0, Math.round((end - TIMER.startedAt) / 1000));
+  const sec = Math.round(boundedLiveSec(TIMER.startedAt, TIMER.date));   // bounded: never a phantom
   if (sec > 0) { TIMER.sessions.push({start: TIMER.startedAt, end, sec}); TIMER.accumulatedSec += sec; }
   TIMER.running = false;
   TIMER.startedAt = null;
@@ -1575,6 +1651,7 @@ function timerTickFn() {
     loadTimerHistory();          // refresh history/benchmark from the day just written
     return;
   }
+  markTimerSeen();               // heartbeat: this device is open & attending the timer (localStorage only)
   updateTimerDisplays();
 }
 function updateTimerDisplays() {
