@@ -1,4 +1,4 @@
-const CACHE_NAME = "tracker-v50";
+const CACHE_NAME = "tracker-v51";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",

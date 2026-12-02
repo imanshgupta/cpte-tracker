@@ -60,8 +60,8 @@ const code = fs.readFileSync('ansh.js', 'utf8') + `
       normalizeTimer, reconcileStudyTimer, startStudyTimer, stopStudyTimer, timerCurrentSec,
       renderTimer, fmtDur, fmtClock, yesterdayStr, dayEndMs, timerYesterdayTotal,
       studyStreak, bestStudyStreak, dayTotalSec, shiftDateStr, streakCardHTML, mountainChartHTML, heatmapHTML, setMountainRange,
-      applyRemoteTimer, setTimerSync,
-      healTimerClosedGap, boundedLiveSec, markTimerSeen, readTimerSeen, timerIsFresh, dayStartMs, remoteTimerSec },
+      applyRemoteTimer, setTimerSync, finalizeDayRemote, loadTimerHistory,
+      boundedLiveSec, dayStartMs, mergeSessions, sessionsTotal, mergeDayEntry },
   get state(){ return STATE; },
   get timer(){ return TIMER; },
   get timerHistory(){ return TIMER_HISTORY; },
@@ -1198,61 +1198,74 @@ t('boundedLiveSec caps a stale/corrupt startedAt and never goes negative', () =>
   eq(f.boundedLiveSec(now + 3600*1000, '2026-08-24'), 0, 'future startedAt = 0');
 });
 
-t('the heartbeat marks freshness and ages out', () => {
-  global.__api.setUser({uid:'u1'});
-  f.markTimerSeen();
-  ok(f.timerIsFresh(), 'fresh right after markTimerSeen');
-  global.localStorage.setItem('java-prep-timer-v1:u1:seen', String(Date.now() - 10*60*1000)); // 10m ago
-  ok(!f.timerIsFresh(), 'stale once past the gap window');
-  global.__api.setUser(null);
+t('mergeSessions unions runs and dedups by start (keeps the longer)', () => {
+  const a = [{start:1000, end:2000, sec:1000}, {start:5000, end:6000, sec:1000}];
+  const b = [{start:5000, end:6500, sec:1500}, {start:9000, end:9500, sec:500}];  // same run at 5000, longer
+  const m = f.mergeSessions(a, b);
+  eq(m.length, 3, 'three distinct runs by start (5000 collapsed)');
+  eq(m[0].start, 1000, 'sorted by start');
+  eq(m[1].sec, 1500, 'the longer version of the shared run (5000) wins');
+  eq(f.sessionsTotal(m), 1000 + 1500 + 500, 'total is the sum of the unioned runs');
 });
 
-t('closed-app gap is healed: hours while the app was shut are not credited', () => {
-  global.__api.setUser({uid:'u1'}); global.__api.setToday(2026, 8, 24);
-  const now = Date.now();
-  global.__api.resetTimer();
-  global.__api.setTimer({date:'2026-08-24', running:true, startedAt: now - 10*3600*1000, accumulatedSec:0});
-  global.localStorage.setItem('java-prep-timer-v1:u1:seen', String(now - 6*3600*1000)); // last open 6h ago
-  const healed = f.healTimerClosedGap();
-  ok(healed, 'a long closed gap heals');
-  eq(global.__api.timer.startedAt, now - 4*3600*1000, 'startedAt advanced past the 6h closed gap (that time is dropped)');
+t('mergeDayEntry never shrinks: union sessions, keep the larger total', () => {
+  const correct = {total: 18360, sessions: [{start:1000, sec:11700}, {start:2000, sec:6660}]}; // 5:06
+  const stale   = {total: 11700, sessions: [{start:1000, sec:11700}]};                          // 3:15 subset
+  const m1 = f.mergeDayEntry(correct, stale);
+  eq(m1.total, 18360, 'merging a stale subset in cannot drop the total');
+  const m2 = f.mergeDayEntry(stale, correct);   // order must not matter
+  eq(m2.total, 18360, 'and the reverse order is identical');
+  const legacy = f.mergeDayEntry({total: 7200, sessions: []}, {total: 0, sessions: []});
+  eq(legacy.total, 7200, 'a legacy day with a total but no sessions keeps its total');
+});
+
+t('a remote update for the SAME day cannot shrink the banked total', () => {
+  global.__api.resetTimer(); global.__api.setToday(2026, 8, 24); global.__api.setUser({uid:'u1'});
+  global.__api.setTimer({date:'2026-08-24', accumulatedSec: 7200, running:false});
+  f.applyRemoteTimer({date:'2026-08-24', accumulatedSec: 0, running:false, startedAt:null, sessions:[]});
+  eq(global.__api.timer.accumulatedSec, 7200, 'a zeroing same-day remote is absorbed, not adopted — local time kept');
   global.__api.setUser(null); global.__api.resetTimer();
 });
 
-t('upgrade path: a running session with no heartbeat resumes from now (phantom defused)', () => {
-  global.__api.setUser({uid:'u1'}); global.__api.setToday(2026, 8, 24);
-  const now = Date.now();
-  global.localStorage.removeItem('java-prep-timer-v1:u1:seen');   // old code wrote no heartbeat
-  global.__api.resetTimer();
-  global.__api.setTimer({date:'2026-08-24', running:true, startedAt: now - 9*3600*1000, accumulatedSec:0});
-  ok(f.healTimerClosedGap(), 'an unverifiable long running session is healed on first load');
-  eq(global.__api.timer.startedAt, now, 'clock resumes from now — the unverified 9h is not credited');
-  ok(global.__api.timer.running, 'but the timer keeps running');
+t('cross-device Stop: a remote stop with a session is adopted and we stop too', () => {
+  global.__api.resetTimer(); global.__api.setToday(2026, 8, 24); global.__api.setUser({uid:'u1'});
+  global.__api.setTimer({date:'2026-08-24', accumulatedSec: 3600, running:true, startedAt: f.dayEndMs('2026-08-23')});
+  f.applyRemoteTimer({date:'2026-08-24', accumulatedSec: 7200, running:false, startedAt:null, sessions:[{start:1,end:2,sec:7200}]});
+  eq(global.__api.timer.accumulatedSec, 7200, 'the stopped run from the other device is unioned in');
+  ok(!global.__api.timer.running, 'and this device shows stopped');
   global.__api.setUser(null); global.__api.resetTimer();
 });
 
-t('no heal when the app was continuously open (fresh heartbeat)', () => {
-  global.__api.setUser({uid:'u1'}); global.__api.setToday(2026, 8, 24);
-  const now = Date.now();
-  global.__api.resetTimer();
-  global.__api.setTimer({date:'2026-08-24', running:true, startedAt: now - 2*3600*1000, accumulatedSec:0});
-  f.markTimerSeen();                       // open right now
-  ok(!f.healTimerClosedGap(), 'a fresh session is never healed');
-  eq(global.__api.timer.startedAt, now - 2*3600*1000, 'startedAt untouched');
+t('cross-device Start: a remote open run makes this device tick from the same startedAt', () => {
+  global.__api.resetTimer(); global.__api.setToday(2026, 8, 24); global.__api.setUser({uid:'u1'});
+  global.__api.setTimer({date:'2026-08-24', accumulatedSec: 0, running:false});
+  const started = f.dayEndMs('2026-08-23') + 1000;   // just after midnight, same day
+  f.applyRemoteTimer({date:'2026-08-24', accumulatedSec: 0, running:true, startedAt: started, sessions:[]});
+  ok(global.__api.timer.running, 'adopts the running state from the other device');
+  eq(global.__api.timer.startedAt, started, 'from the identical shared start timestamp — clocks stay in lockstep');
   global.__api.setUser(null); global.__api.resetTimer();
 });
 
-t('a stale local (app was closed) cannot shove its clock over a correct remote', () => {
-  global.__api.setUser({uid:'u1'}); global.__api.setToday(2026, 8, 24);
-  const now = Date.now();
-  global.__api.resetTimer();
-  // local looks "running" but this device has been closed for hours → stale/suspect
-  global.__api.setTimer({date:'2026-08-24', running:true, startedAt: now - 9*3600*1000, accumulatedSec:0});
-  global.localStorage.setItem('java-prep-timer-v1:u1:seen', String(now - 7*3600*1000));
-  ok(!f.timerIsFresh(), 'local is stale');
-  // the correct state (2:45 banked) arrives from the device that actually ran it
-  f.applyRemoteTimer({date:'2026-08-24', accumulatedSec: 9900, running:false, startedAt:null, sessions:[{start:1,end:2,sec:9900}]});
-  eq(global.__api.timer.accumulatedSec, 9900, 'the correct remote is adopted — no stale-local clobber (the 9h-jump bug)');
+t('a STALE older-day remote is ignored — it cannot drag us back a day', () => {
+  global.__api.resetTimer(); global.__api.setToday(2026, 8, 25); global.__api.setUser({uid:'u1'});
+  // we are correctly on the new day with fresh time
+  global.__api.setTimer({date:'2026-08-25', accumulatedSec: 1800, running:false});
+  // a background tab that never rolled over pushes YESTERDAY's stale live doc
+  f.applyRemoteTimer({date:'2026-08-24', accumulatedSec: 11700, running:false, startedAt:null, sessions:[{start:1,end:2,sec:11700}]});
+  eq(global.__api.timer.date, '2026-08-25', 'we stay on today — the stale yesterday doc is not adopted');
+  eq(global.__api.timer.accumulatedSec, 1800, 'and today\'s time is untouched');
+  global.__api.setUser(null); global.__api.resetTimer();
+});
+
+t('REGRESSION (5:06→3:15): a stale device rolling an old day over cannot shrink finalized history', () => {
+  global.__api.resetTimer(); global.__api.setUser({uid:'u1'});
+  // history already holds the CORRECT finalized day (5:06, two real runs)
+  global.__api.setHistory({'2026-08-24': {total: 18360, sessions: [{start:1000, end:12700, sec:11700}, {start:13000, end:19660, sec:6660}]}});
+  // a stale device only ever saw the FIRST run (3:15) and now rolls that day over on the new day
+  global.__api.setTimer({date:'2026-08-24', accumulatedSec: 11700, running:false, sessions:[{start:1000, end:12700, sec:11700}]});
+  global.__api.setToday(2026, 8, 25);
+  f.reconcileStudyTimer();
+  eq(global.__api.timerHistory['2026-08-24'].total, 18360, 'the stale rollover merges in — the correct 5:06 is preserved, never dropped to 3:15');
   global.__api.setUser(null); global.__api.resetTimer();
 });
 

@@ -1190,55 +1190,44 @@ let _timerSyncError = false;       // last live-doc write failed (shown in UI, r
 let _timerLifecycleAttached = false;
 // Build tag shown on the timer tab so a stale (out-of-date) device is obvious
 // at a glance. Bump this together with CACHE_NAME in service-worker.js.
-const BUILD_VERSION = 'v50';
+const BUILD_VERSION = 'v51';
 
 function timerStorageKey() {
   return 'java-prep-timer-v1:' + (CURRENT_USER ? CURRENT_USER.uid : 'anon');
 }
 
-// ── Heartbeat: the last moment THIS device was actually open with the timer in
-//    view. Kept in its own tiny localStorage key (no Firebase cost, and not
-//    bundled into the big timer blob so it can be written every second cheaply).
-//    Used to tell a genuinely-running session from a stale one that was left
-//    "running" while the app sat closed — the latter must NOT credit the gap.
-const TIMER_GAP_MS = 90 * 1000;    // away longer than this = app was closed/asleep
-function timerSeenKey() { return timerStorageKey() + ':seen'; }
-function markTimerSeen() { try { localStorage.setItem(timerSeenKey(), String(Date.now())); } catch (e) {} }
-function readTimerSeen() {
-  try { const v = parseInt(localStorage.getItem(timerSeenKey()), 10); return isNaN(v) ? 0 : v; } catch (e) { return 0; }
+// ── Append-only session helpers ────────────────────────────────────────────
+// The timer's durable truth is its list of finished sessions {start,end,sec}.
+// A total is always a SUM over sessions — never a standalone number that a
+// stale client could overwrite with something smaller. These helpers make the
+// merge rules explicit and are reused by cross-device sync and history writes:
+//   • a session is identified by its `start` (the absolute epoch it began), so
+//     the same run closed on two devices collapses to ONE entry (keep the
+//     longer `sec`) — no double-count, no shrink.
+//   • merging two session lists is a UNION; it can only grow, never lose a run.
+function sessionsTotal(sessions) {
+  if (!Array.isArray(sessions)) return 0;
+  let s = 0; for (const x of sessions) { if (x && typeof x.sec === 'number' && x.sec > 0) s += x.sec; }
+  return Math.round(s);
 }
-function timerIsFresh() { const s = readTimerSeen(); return s > 0 && (Date.now() - s) <= TIMER_GAP_MS; }
-
-// A running session was left open across an app close/suspend: the wall-clock
-// gap since this device was last seen is time the app wasn't even open, so it
-// must not be credited (same rule the midnight rollover applies, but within the
-// day too). Advance startedAt past the gap — the timer keeps running, it just
-// doesn't retroactively bank the closed interval. Returns true if it healed.
-function healTimerClosedGap() {
-  if (!TIMER || !TIMER.running || typeof TIMER.startedAt !== 'number') return false;
-  const now = Date.now();
-  const seen = readTimerSeen();
-  if (!seen) {
-    // No heartbeat yet: first load after an upgrade (old code wrote none), or
-    // storage was cleared. We can't verify how long this running session was
-    // really open, so a long pre-existing interval is untrustworthy (it may be a
-    // phantom left "running" while the app sat closed — the 9h-jump case). Don't
-    // retroactively credit it: keep running but resume the clock from now. A
-    // genuinely in-progress session loses at most a little; a phantom is defused.
-    markTimerSeen();
-    if (now - TIMER.startedAt > TIMER_GAP_MS) {
-      TIMER.startedAt = now;
-      persistTimerLive();
-      return true;
-    }
-    return false;
-  }
-  const gap = now - seen;
-  if (gap <= TIMER_GAP_MS) return false;
-  TIMER.startedAt = Math.min(now, TIMER.startedAt + gap);
-  markTimerSeen();
-  persistTimerLive();
-  return true;
+function mergeSessions(a, b) {
+  const by = new Map();
+  const add = (list) => { if (Array.isArray(list)) for (const x of list) {
+    if (!x || typeof x.start !== 'number' || typeof x.sec !== 'number' || x.sec <= 0) continue;
+    const prev = by.get(x.start);
+    if (!prev || x.sec > prev.sec) by.set(x.start, {start: x.start, end: x.end, sec: Math.round(x.sec)});
+  }};
+  add(a); add(b);
+  return Array.from(by.values()).sort((p, q) => p.start - q.start);
+}
+// Merge two day records (cache or remote) into one that never shrinks: union
+// the sessions and keep the LARGEST total seen (covers legacy days that stored
+// a `total` but no sessions). Used by midnight finalize, the remote write, and
+// the history load so a finished day can only ever grow or stay equal.
+function mergeDayEntry(a, b) {
+  const sessions = mergeSessions(a && a.sessions, b && b.sessions);
+  const total = Math.max(sessionsTotal(sessions), (a && a.total) || 0, (b && b.total) || 0);
+  return {total, sessions};
 }
 
 function yesterdayStr() {
@@ -1372,8 +1361,6 @@ function loadTimerLocal() {
   }
 
   reconcileStudyTimer();
-  healTimerClosedGap();   // don't credit time spent while the app was closed today
-  markTimerSeen();
   pruneHistoryCache();
   saveTimerLocal();
 }
@@ -1403,15 +1390,14 @@ function setTimerSync(hasError) {
 function attachTimerLifecycle() {
   if (_timerLifecycleAttached || typeof document === 'undefined' || !document.addEventListener) return;
   _timerLifecycleAttached = true;
-  const flush = () => { markTimerSeen(); if (CURRENT_USER && TIMER && TIMER.running) persistTimerLive(); };
+  const flush = () => { if (CURRENT_USER && TIMER && TIMER.running) persistTimerLive(); };
   try {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') { flush(); }      // backgrounded → bank it + stamp
+      if (document.visibilityState === 'hidden') { flush(); }      // backgrounded → persist the open run
       else {                                                       // back in front
-        const healed = healTimerClosedGap();                       // drop any closed-app gap
-        markTimerSeen();
-        if (healed) { rerenderTimerPanels(); ensureTimerTick(); }
-        else if (_timerSyncError) persistTimerLive();              // retry a failed sync
+        reconcileStudyTimer();                                     // roll over if we crossed midnight while away
+        if (_timerSyncError) persistTimerLive();                   // retry a failed sync
+        rerenderTimerPanels(); ensureTimerTick();
       }
     });
     window.addEventListener('pagehide', flush);                   // closing/navigating away
@@ -1429,7 +1415,7 @@ function persistTimerLive() {
   try {
     const ref = window.firestoreDoc(window.firebaseDB, 'ansh_tracker', CURRENT_USER.uid, 'study', 'live');
     window.firestoreSetDoc(ref, {
-      v: 2,
+      v: 3,
       date: TIMER.date, accumulatedSec: Math.round(TIMER.accumulatedSec),
       running: TIMER.running, startedAt: TIMER.startedAt || null,
       sessions: TIMER.sessions, lastUpdated: stamp
@@ -1438,12 +1424,30 @@ function persistTimerLive() {
 }
 
 // Write one finished day as its own small doc, then prune anything too old.
+// ANTI-CLOBBER (the "banked 5:06 reverted to 3:15 the next day" bug): a day doc
+// is finalized by whichever device rolls the day over, so a stale tab holding an
+// OLD total could roll the same day over later and overwrite a correct, larger
+// one. We never blind-write: read the existing day, MERGE it with ours (union
+// the sessions, keep the larger total), and write the union back. The result can
+// only grow — a finished day is physically unable to shrink. One read per
+// rollover, negligible against the free-tier quota.
 function finalizeDayRemote(date, entry) {
   if (!CURRENT_USER || !window.firestoreSetDoc || !window.firestoreDoc) return;
   try {
     const ref = window.firestoreDoc(window.firebaseDB, 'ansh_tracker', CURRENT_USER.uid, 'studyDays', date);
-    window.firestoreSetDoc(ref, {date, total: entry.total, sessions: entry.sessions, savedAt: Date.now()})
+    const write = (e) => window.firestoreSetDoc(ref, {date, total: e.total, sessions: e.sessions, savedAt: Date.now()})
       .then(() => { setTimerSync(false); }).catch(() => { setTimerSync(true); });
+    if (window.firestoreGetDoc) {
+      window.firestoreGetDoc(ref).then(snap => {
+        const cur = (snap && snap.exists && snap.exists()) ? snap.data() : null;
+        const merged = mergeDayEntry(cur, entry);    // union sessions + max total → never shrinks
+        TIMER_HISTORY[date] = merged;
+        write(merged);
+        try { saveTimerLocal(); rerenderTimerPanels(); } catch(e) {}
+      }).catch(() => { write(entry); });             // read failed → best-effort write of ours
+    } else {
+      write(entry);
+    }
   } catch(e) {}
   pruneHistoryRemote();
 }
@@ -1466,7 +1470,10 @@ function loadTimerHistory(uid) {
     const col = window.firestoreCollection(window.firebaseDB, 'ansh_tracker', uid, 'studyDays');
     const q = window.firestoreQuery(col, window.firestoreOrderBy('date', 'desc'), window.firestoreLimit(TIMER_HISTORY_LIMIT));
     return window.firestoreGetDocs(q).then(snap => {
-      snap.forEach(d => { const e = d.data(); if (e && e.date) TIMER_HISTORY[e.date] = {total: e.total || 0, sessions: e.sessions || []}; });
+      // Merge (never blind-overwrite): union the remote day with whatever the
+      // cache already holds, keeping the larger total — so a load can't shrink a
+      // day the cache knows more about, and vice-versa.
+      snap.forEach(d => { const e = d.data(); if (e && e.date) TIMER_HISTORY[e.date] = mergeDayEntry(TIMER_HISTORY[e.date], {total: e.total || 0, sessions: e.sessions || []}); });
       pruneHistoryCache();
       saveTimerLocal();
       rerenderTimerPanels();
@@ -1491,53 +1498,40 @@ function listenTimerLive(uid) {
   } catch(e) {}
 }
 
-// Live seconds represented by a remote live-doc payload.
-function remoteTimerSec(r) {
-  let s = (typeof r.accumulatedSec === 'number' && r.accumulatedSec > 0) ? r.accumulatedSec : 0;
-  if (r.running && typeof r.startedAt === 'number') s += boundedLiveSec(r.startedAt, r.date);
-  return s;
-}
-
+// A live-doc payload arrived from another device. The whole cross-device model
+// rests on one idea: we SYNC THE START TIMESTAMP, not a ticking number. So the
+// merge is simple and can never lose or shrink time:
+//   • Older day than ours  → ignore it (a device that hasn't rolled over yet is
+//     stale); re-assert ours so it catches up. THIS is the fix for the "a stale
+//     tab finalized yesterday's 3:15 over the correct 5:06" bug — we never adopt
+//     or propagate an out-of-date day.
+//   • Newer day than ours  → we're behind; adopt it and let reconcile roll us.
+//   • Same day             → UNION the finished sessions (append-only, so the
+//     banked total only grows), and take the remote's open-run state (startedAt)
+//     as the current run — a fixed timestamp both devices compute the identical
+//     live clock from. Start on the PC, the phone reads startedAt and ticks in
+//     lockstep; Stop anywhere appends a session everyone then shares.
 function applyRemoteTimer(r) {
-  // SAFETY: a remote update for the SAME day must never *reduce* the time we
-  // already have. A genuine Stop on another device preserves accumulated time;
-  // only a reset/wipe (e.g. a stale or out-of-date client) drops it toward 0.
-  // So if the incoming state has materially less time than ours for today, we
-  // reject it and re-assert our own value to heal the shared doc — this is what
-  // stops one bad client from zeroing a running timer on every device.
-  // Two-part anti-clobber guard for the SAME day:
-  //   (1) DURABLE banked time (accumulatedSec from stopped sessions) must never
-  //       be reduced by a remote — that is always a reset/wipe, so reject it and
-  //       re-assert our value. This is what stopped the original cross-device
-  //       zeroing of a running timer.
-  //   (2) The volatile LIVE running interval may ALSO be defended against a
-  //       smaller remote, but ONLY when this device is FRESH (open within the
-  //       heartbeat window). A stale local — a session left "running" while the
-  //       app sat closed — is itself suspect and must not push its (possibly
-  //       inflated) clock across devices. This is the fix for a phone reopened
-  //       after hours shoving a phantom 9h over a correct, actively-running PC;
-  //       boundedLiveSec + the closed-gap heal keep that value from ballooning,
-  //       and this stops whatever is left from propagating.
-  try {
-    if (r && r.date === TIMER.date) {
-      const localBanked  = TIMER.accumulatedSec || 0;
-      const remoteBanked = (typeof r.accumulatedSec === 'number' && r.accumulatedSec > 0) ? r.accumulatedSec : 0;
-      const bankedWipe = remoteBanked + 5 < localBanked;
-      const liveWipe   = timerIsFresh() && remoteTimerSec(r) + 5 < timerCurrentSec();
-      if ((bankedWipe || liveWipe) && timerCurrentSec() > 0) {
-        persistTimerLive();    // push our (larger, correct) state back out
-        rerenderTimerPanels();
-        return;
-      }
-    }
-  } catch (e) {}
+  if (!r || typeof r.date !== 'string') return;
   _timerApplyingRemote = true;
-  TIMER = normalizeTimer({date: r.date, accumulatedSec: r.accumulatedSec, running: r.running, startedAt: r.startedAt, sessions: r.sessions});
-  reconcileStudyTimer();     // the remote device's "today" may already be stale here
-  markTimerSeen();           // adopted state is fresh as of now — don't heal a gap against it
-  saveTimerLocal();
-  rerenderTimerPanels();
-  ensureTimerTick();
+  try {
+    reconcileStudyTimer();                 // make sure OUR day is current before comparing
+    if (r.date < TIMER.date) {             // stale older-day remote → ignore, re-assert ours to heal it
+      if (timerCurrentSec() > 0 || TIMER.running) persistTimerLive();
+    } else if (r.date > TIMER.date) {      // remote is on a newer day → we're behind, adopt + roll over
+      TIMER = normalizeTimer({date: r.date, accumulatedSec: r.accumulatedSec, running: r.running, startedAt: r.startedAt, sessions: r.sessions});
+      reconcileStudyTimer();
+    } else {                               // same day → union sessions (never shrink), adopt the open run
+      TIMER.sessions = mergeSessions(TIMER.sessions, r.sessions);
+      const remoteBanked = (typeof r.accumulatedSec === 'number' && r.accumulatedSec > 0) ? r.accumulatedSec : 0;
+      TIMER.accumulatedSec = Math.max(sessionsTotal(TIMER.sessions), TIMER.accumulatedSec || 0, remoteBanked);
+      if (r.running && typeof r.startedAt === 'number' && r.startedAt > 0) { TIMER.running = true; TIMER.startedAt = r.startedAt; }
+      else { TIMER.running = false; TIMER.startedAt = null; }
+    }
+    saveTimerLocal();
+    rerenderTimerPanels();
+    ensureTimerTick();
+  } catch (e) {}
   _timerApplyingRemote = false;
 }
 
@@ -1597,13 +1591,16 @@ function reconcileStudyTimer() {
     const end = Math.min(dayEndMs(TIMER.date), Date.now());
     const start = Math.max(TIMER.startedAt, dayStartMs(TIMER.date));
     const sec = Math.max(0, Math.round((end - start) / 1000));
-    if (sec > 0) { TIMER.sessions.push({start, end, sec}); TIMER.accumulatedSec += sec; }
+    if (sec > 0) TIMER.sessions = mergeSessions(TIMER.sessions, [{start, end, sec}]);
   }
-  // Finalize the day into history (only if it had activity).
-  if (TIMER.accumulatedSec > 0 || TIMER.sessions.length) {
-    const entry = {total: Math.round(TIMER.accumulatedSec), sessions: TIMER.sessions.slice()};
-    TIMER_HISTORY[TIMER.date] = entry;
-    finalizeDayRemote(TIMER.date, entry);
+  TIMER.accumulatedSec = sessionsTotal(TIMER.sessions);
+  // Finalize the day into history (only if it had activity). Merge with whatever
+  // the cache already holds so a rollover can only grow the day, never shrink it
+  // (finalizeDayRemote applies the same union-merge against the remote doc).
+  if (TIMER.sessions.length) {
+    const merged = mergeDayEntry(TIMER_HISTORY[TIMER.date], {total: TIMER.accumulatedSec, sessions: TIMER.sessions.slice()});
+    TIMER_HISTORY[TIMER.date] = merged;
+    finalizeDayRemote(TIMER.date, merged);
   }
   // Reset for the new day — a fresh Start click is required.
   TIMER.date = today;
@@ -1622,7 +1619,6 @@ function startStudyTimer() {
   if (TIMER.running) return;
   TIMER.running = true;
   TIMER.startedAt = Date.now();
-  markTimerSeen();
   persistTimerLive();
   rerenderTimerPanels();
   ensureTimerTick();
@@ -1632,10 +1628,10 @@ function stopStudyTimer() {
   if (!CURRENT_USER) return;
   reconcileStudyTimer();
   if (!TIMER.running) return;
-  healTimerClosedGap();                                  // drop any closed-app gap before banking
   const end = Date.now();
-  const sec = Math.round(boundedLiveSec(TIMER.startedAt, TIMER.date));   // bounded: never a phantom
-  if (sec > 0) { TIMER.sessions.push({start: TIMER.startedAt, end, sec}); TIMER.accumulatedSec += sec; }
+  const sec = Math.round(boundedLiveSec(TIMER.startedAt, TIMER.date));   // bounded: can't exceed time since midnight
+  if (sec > 0) TIMER.sessions = mergeSessions(TIMER.sessions, [{start: TIMER.startedAt, end, sec}]);
+  TIMER.accumulatedSec = sessionsTotal(TIMER.sessions);
   TIMER.running = false;
   TIMER.startedAt = null;
   persistTimerLive();
@@ -1666,7 +1662,6 @@ function timerTickFn() {
     loadTimerHistory();          // refresh history/benchmark from the day just written
     return;
   }
-  markTimerSeen();               // heartbeat: this device is open & attending the timer (localStorage only)
   updateTimerDisplays();
 }
 function updateTimerDisplays() {
