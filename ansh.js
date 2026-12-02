@@ -1190,7 +1190,7 @@ let _timerSyncError = false;       // last live-doc write failed (shown in UI, r
 let _timerLifecycleAttached = false;
 // Build tag shown on the timer tab so a stale (out-of-date) device is obvious
 // at a glance. Bump this together with CACHE_NAME in service-worker.js.
-const BUILD_VERSION = 'v51';
+const BUILD_VERSION = 'v52';
 
 function timerStorageKey() {
   return 'java-prep-timer-v1:' + (CURRENT_USER ? CURRENT_USER.uid : 'anon');
@@ -2634,6 +2634,9 @@ function showSignInGate() {
 }
 
 function init() {
+  // Show the running build in the header so a stale (out-of-date) device is
+  // obvious at a glance in the top-right corner.
+  try { const bp = document.getElementById('build-pill'); if (bp) bp.textContent = 'build ' + BUILD_VERSION; } catch (e) {}
   // Firebase auth relay — this fires once for the initial auth check (even
   // if the answer is "no user") and again on every sign-in/sign-out.
   window.addEventListener('ansh-auth', e => {

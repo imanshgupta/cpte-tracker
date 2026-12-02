@@ -71,6 +71,7 @@ body::before{content:"";position:fixed;inset:0;background:radial-gradient(circle
 .header-sub{font-size:11px;color:var(--dim);margin-top:1px;font-family:'JetBrains Mono',monospace}
 .header-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .day-pill{font-family:'JetBrains Mono',monospace;font-size:11px;padding:4px 10px;border-radius:20px;background:var(--surface2);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.build-pill{font-family:'JetBrains Mono',monospace;font-size:10px;padding:3px 8px;border-radius:20px;background:var(--surface2);border:1px solid var(--line);color:var(--dim);white-space:nowrap;letter-spacing:0.02em}
 .auth-btn{font-family:'JetBrains Mono',monospace;font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid var(--line);background:var(--surface2);color:var(--dim);cursor:pointer;transition:all 0.15s;white-space:nowrap}
 .auth-btn:hover{border-color:var(--accent);color:var(--accent)}
 .auth-btn.signed-in{border-color:rgba(105,219,124,0.4);color:rgba(105,219,124,0.8)}
@@ -471,6 +472,7 @@ body::before{content:"";position:fixed;inset:0;background:radial-gradient(circle
   <div class="header-right">
     <button class="auth-btn" id="auth-btn" onclick="handleAuth()">Sign In</button>
     <div class="day-pill" id="day-pill">Loading...</div>
+    <div class="build-pill" id="build-pill" title="App version running on this device">build …</div>
   </div>
 </div>
 
