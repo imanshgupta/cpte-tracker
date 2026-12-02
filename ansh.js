@@ -1190,7 +1190,7 @@ let _timerSyncError = false;       // last live-doc write failed (shown in UI, r
 let _timerLifecycleAttached = false;
 // Build tag shown on the timer tab so a stale (out-of-date) device is obvious
 // at a glance. Bump this together with CACHE_NAME in service-worker.js.
-const BUILD_VERSION = 'v49';
+const BUILD_VERSION = 'v50';
 
 function timerStorageKey() {
   return 'java-prep-timer-v1:' + (CURRENT_USER ? CURRENT_USER.uid : 'anon');
@@ -1216,11 +1216,26 @@ function timerIsFresh() { const s = readTimerSeen(); return s > 0 && (Date.now()
 // doesn't retroactively bank the closed interval. Returns true if it healed.
 function healTimerClosedGap() {
   if (!TIMER || !TIMER.running || typeof TIMER.startedAt !== 'number') return false;
+  const now = Date.now();
   const seen = readTimerSeen();
-  if (!seen) { markTimerSeen(); return false; }
-  const gap = Date.now() - seen;
+  if (!seen) {
+    // No heartbeat yet: first load after an upgrade (old code wrote none), or
+    // storage was cleared. We can't verify how long this running session was
+    // really open, so a long pre-existing interval is untrustworthy (it may be a
+    // phantom left "running" while the app sat closed — the 9h-jump case). Don't
+    // retroactively credit it: keep running but resume the clock from now. A
+    // genuinely in-progress session loses at most a little; a phantom is defused.
+    markTimerSeen();
+    if (now - TIMER.startedAt > TIMER_GAP_MS) {
+      TIMER.startedAt = now;
+      persistTimerLive();
+      return true;
+    }
+    return false;
+  }
+  const gap = now - seen;
   if (gap <= TIMER_GAP_MS) return false;
-  TIMER.startedAt = Math.min(Date.now(), TIMER.startedAt + gap);
+  TIMER.startedAt = Math.min(now, TIMER.startedAt + gap);
   markTimerSeen();
   persistTimerLive();
   return true;

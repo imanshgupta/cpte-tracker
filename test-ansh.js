@@ -1219,6 +1219,18 @@ t('closed-app gap is healed: hours while the app was shut are not credited', () 
   global.__api.setUser(null); global.__api.resetTimer();
 });
 
+t('upgrade path: a running session with no heartbeat resumes from now (phantom defused)', () => {
+  global.__api.setUser({uid:'u1'}); global.__api.setToday(2026, 8, 24);
+  const now = Date.now();
+  global.localStorage.removeItem('java-prep-timer-v1:u1:seen');   // old code wrote no heartbeat
+  global.__api.resetTimer();
+  global.__api.setTimer({date:'2026-08-24', running:true, startedAt: now - 9*3600*1000, accumulatedSec:0});
+  ok(f.healTimerClosedGap(), 'an unverifiable long running session is healed on first load');
+  eq(global.__api.timer.startedAt, now, 'clock resumes from now — the unverified 9h is not credited');
+  ok(global.__api.timer.running, 'but the timer keeps running');
+  global.__api.setUser(null); global.__api.resetTimer();
+});
+
 t('no heal when the app was continuously open (fresh heartbeat)', () => {
   global.__api.setUser({uid:'u1'}); global.__api.setToday(2026, 8, 24);
   const now = Date.now();
