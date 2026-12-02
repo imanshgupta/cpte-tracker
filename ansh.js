@@ -1190,7 +1190,7 @@ let _timerSyncError = false;       // last live-doc write failed (shown in UI, r
 let _timerLifecycleAttached = false;
 // Build tag shown on the timer tab so a stale (out-of-date) device is obvious
 // at a glance. Bump this together with CACHE_NAME in service-worker.js.
-const BUILD_VERSION = 'v52';
+const BUILD_VERSION = 'v53';
 
 function timerStorageKey() {
   return 'java-prep-timer-v1:' + (CURRENT_USER ? CURRENT_USER.uid : 'anon');
@@ -2823,44 +2823,55 @@ const TRACK_DEFS = {
         {id:'java-custom-exc', name:'Custom exceptions and exception-design best practice', h:0.75, p:'V.High'},
         {id:'java-stack-traces', name:'Stack traces, causes, and wrapping without losing context', h:0.75, p:'High'},
       ]},
-      {id:'java-d', name:'Part D · Collections', hours:32, topics:[
+      {id:'java-d', name:'Part D · Collections', hours:34, topics:[
+        // Day 1 · Foundations + ArrayList
         {id:'java-coll-hierarchy', name:'Collection → List / Set / Queue / Deque hierarchy', h:1, p:'V.High'},
-        {id:'java-map-outside', name:'Why Map is not a Collection', h:0.5, p:'V.High'},
+        {id:'java-iterable', name:'Iterator, Iterable, ListIterator — and writing your own', h:1, p:'Medium'},
         {id:'java-arraylist-growth', name:'ArrayList: 1.5x growth factor and System.arraycopy on resize', h:1, p:'V.High'},
+        // Day 2 · Lists + equals
         {id:'java-arraylist-capacity', name:'ensureCapacity, trimToSize, and why they matter', h:0.75, p:'V.High'},
         {id:'java-linkedlist', name:'LinkedList internals — doubly linked nodes', h:0.5, p:'High'},
         {id:'java-cache-locality', name:'Pointer chasing vs cache locality — why LinkedList is usually the wrong answer', h:1, p:'V.High'},
+        {id:'java-equals-contract', name:'The equals contract: reflexive, symmetric, transitive, consistent', h:1, p:'V.High'},
+        // Day 3 · Contracts + Map basics
+        {id:'java-hashcode-contract', name:'The hashCode contract and both directions of the equals/hashCode rule', h:1, p:'V.High'},
+        {id:'java-comparable', name:'Comparable and natural ordering', h:0.5, p:'V.High'},
+        {id:'java-comparator', name:'Comparator, comparing/thenComparing/reversed', h:0.75, p:'V.High'},
+        {id:'java-map-outside', name:'Why Map is not a Collection', h:0.5, p:'V.High'},
         {id:'java-hashmap-buckets', name:'HashMap: bucket array, Node, and the index formula (n-1) & hash', h:1, p:'V.High'},
+        // Day 4 · HashMap internals
         {id:'java-hashmap-hash', name:'hash() spreading — XOR of high bits into low, and why', h:1, p:'V.High'},
         {id:'java-hashmap-pow2', name:'Why capacity must be a power of two', h:0.75, p:'V.High'},
         {id:'java-hashmap-loadfactor', name:'Load factor 0.75 — the space/collision trade-off', h:0.75, p:'V.High'},
         {id:'java-hashmap-resize', name:'Resize and rehash: cost, and the split into lo/hi lists', h:1.25, p:'V.High'},
+        // Day 5 · HashMap deep + Scenarios #1, #6
         {id:'java-hashmap-treeify', name:'Treeification at 8 nodes, untreeify at 6, and the O(log n) bound', h:1.25, p:'V.High'},
         {id:'java-hashmap-java78', name:'The Java 7 → 8 rewrite and the concurrent-resize infinite loop it fixed', h:1, p:'V.High'},
         {id:'java-hashmap-threadsafe', name:'Why HashMap is still not thread-safe', h:0.5, p:'V.High'},
+        {id:'java-mutable-keys', name:'Mutable keys in a HashMap — the silent lookup failure', h:1, p:'V.High'},
+        // Day 6 · LinkedHashMap + TreeMap
         {id:'java-linkedhashmap', name:'LinkedHashMap: insertion order vs access order', h:1, p:'V.High'},
         {id:'java-lru-cache', name:'removeEldestEntry — build an LRU cache', h:1.5, p:'V.High'},
         {id:'java-treemap-rbtree', name:'TreeMap and TreeSet on a red-black tree', h:1, p:'V.High'},
+        // Day 7 · Navigable + Sets
         {id:'java-navigablemap', name:'NavigableMap: floorKey, ceilingKey, headMap, subMap, descendingMap', h:1, p:'V.High'},
         {id:'java-treemap-nulls', name:'Why TreeMap rejects nulls and requires ordering', h:0.5, p:'V.High'},
+        {id:'java-consistent-equals', name:'Consistent-with-equals — why TreeSet can disagree with equals', h:0.75, p:'V.High'},
         {id:'java-sets', name:'HashSet, LinkedHashSet, TreeSet — backing structures', h:1, p:'High'},
+        // Day 8 · Queues + fail-fast
         {id:'java-arraydeque', name:'ArrayDeque — circular buffer, and why it beats Stack', h:1, p:'V.High'},
         {id:'java-priorityqueue', name:'PriorityQueue — binary heap, and its iteration order gotcha', h:1, p:'V.High'},
-        {id:'java-equals-contract', name:'The equals contract: reflexive, symmetric, transitive, consistent', h:1, p:'V.High'},
-        {id:'java-hashcode-contract', name:'The hashCode contract and both directions of the equals/hashCode rule', h:1, p:'V.High'},
-        {id:'java-mutable-keys', name:'Mutable keys in a HashMap — the silent lookup failure', h:1, p:'V.High'},
-        {id:'java-comparable', name:'Comparable and natural ordering', h:0.5, p:'V.High'},
-        {id:'java-comparator', name:'Comparator, comparing/thenComparing/reversed', h:0.75, p:'V.High'},
-        {id:'java-consistent-equals', name:'Consistent-with-equals — why TreeSet can disagree with equals', h:0.75, p:'V.High'},
         {id:'java-fail-fast', name:'Fail-fast iterators, modCount and ConcurrentModificationException', h:1, p:'V.High'},
+        // Day 9 · Iteration safety + immutables
         {id:'java-fail-safe', name:'Fail-safe iterators, and why CME is best-effort not guaranteed', h:0.75, p:'V.High'},
         {id:'java-safe-removal', name:'Removing during iteration: Iterator.remove and removeIf', h:0.75, p:'V.High'},
         {id:'java-list-of', name:'List.of — immutable, null-hostile', h:0.5, p:'V.High'},
         {id:'java-arrays-aslist', name:'Arrays.asList — a fixed-size view backed by the array', h:0.75, p:'V.High'},
         {id:'java-unmodifiable', name:'Collections.unmodifiableList — an unmodifiable view, not a copy', h:0.75, p:'V.High'},
+        // Day 10 · Utilities + wrap-up
         {id:'java-collections-util', name:'Collections utility: sort, binarySearch, reverse, shuffle', h:0.75, p:'High'},
         {id:'java-synchronized-views', name:'Collections.synchronizedX views and their iteration caveat', h:0.5, p:'High'},
-        {id:'java-iterable', name:'Iterator, Iterable, ListIterator — and writing your own', h:1, p:'Medium'},
+        {id:'java-coll-mock', name:'Part D mixed mock + machine coding (LRU + TTL cache) — Scenarios #1 & #6 cold', h:2, p:'V.High'},
       ]},
       {id:'java-e', name:'Part E · Generics', hours:9.5, topics:[
         {id:'java-erasure', name:'Type erasure — what the compiler actually emits', h:1, p:'V.High'},
