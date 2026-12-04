@@ -212,6 +212,7 @@ const WEEKS = [
     {d:'2026-12-01',dsa:'GFG Adv: Graph — Bellman-Ford',main:'📺 L158 · Internationalization-1 + 🆕 CORS configuration',mt:'spring',rot:'Cloud AWS: EC2, S3, RDS, ELB, CloudWatch, IAM',rt:'cloud'},
     {d:'2026-12-02',aws:'☁️ RDS & Aurora + EFS & Backup — Multi-master writes (8m) · RDS Proxy (10m) · Database Migration Service (DMS) (11m) · EFS Architecture (9m)',awsRef:['aws-rds-19','aws-rds-20','aws-rds-21','aws-efs-01'],dsa:'GFG Adv: Graph — Floyd-Warshall (all-pairs)',main:'📺 L171-172 · Web Security Introduction + Authentication Mechanisms-1',mt:'spring',rot:'Hands-on: Enable virtual threads (🌟 supplement Dan Vega), benchmark',rt:'hands-on'},
     {d:'2026-12-03',dsa:'GFG Adv: Graph — Word Ladder, Islands variations',main:'📺 L173-174 · Authentication Mechanisms-2,3',mt:'spring',rot:'Full week rev + 2nd external mock (Spring focus, 1hr)',rt:'mock'},
+    {d:'2026-12-04',dsa:'GFG Adv: Graph — Topological Sort (Kahn\'s BFS + DFS), cycle detection',main:'📺 Consolidate L173-174 · Spring Security filter chain deep-dive',mt:'spring',rot:'Hands-on: Spring Security config — custom UserDetailsService + BCrypt password encoder',rt:'hands-on'},
     {d:'2026-12-05',dsa:'GFG Adv: Graph — Course Schedule II, Alien Dictionary',main:'📺 L175 · Spring Security Models + 🆕 Spring Security 6 architecture (Daily Code Buffer)',mt:'spring',rot:'SD HLD: URL Shortener full walkthrough — hashing, DB, cache, scale',rt:'sd',cRef:'sd-hld-url-shortener'},
     {d:'2026-12-06',aws:'☁️ EFS & Backup — Implementing EFS - PART1 (9m) · Implementing EFS - PART2 (12m) · Using EFS with Wordpress (16m) · AWS Backup (7m)',awsRef:['aws-efs-02','aws-efs-03','aws-efs-04','aws-efs-05'],dsa:'GFG Adv: Graph — Clone Graph (DFS/BFS with HashMap)',main:'🆕 JWT auth filter implementation (Bouali Ali)',mt:'spring',rot:'Cloud AWS: SQS, ECS, EKS, Fargate, ECR + CI/CD',rt:'cloud'},
     {d:'2026-12-07',dsa:'GFG Adv: Graph — Network Delay Time, Min cost path',main:'🆕 JWT continued — OncePerRequestFilter, token extraction',mt:'spring',rot:'SD HLD: Rate Limiter full walkthrough — token bucket, sliding window',rt:'sd',cRef:'sd-hld-rate-limiter'},
@@ -1190,7 +1191,7 @@ let _timerSyncError = false;       // last live-doc write failed (shown in UI, r
 let _timerLifecycleAttached = false;
 // Build tag shown on the timer tab so a stale (out-of-date) device is obvious
 // at a glance. Bump this together with CACHE_NAME in service-worker.js.
-const BUILD_VERSION = 'v53';
+const BUILD_VERSION = 'v54';
 
 function timerStorageKey() {
   return 'java-prep-timer-v1:' + (CURRENT_USER ? CURRENT_USER.uid : 'anon');

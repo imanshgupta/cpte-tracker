@@ -329,11 +329,11 @@ t('session counts: DSA & SQL every day, Slot B & D fully split', () => {
   const c = {};
   g.WEEKS.forEach(w => { if (w.isBuffer) return; w.days.forEach(d => ['a','b','c','d'].forEach(sl => {
     const st = f.streamForSlot(d, sl); if (st) c[sl + ':' + st] = (c[sl + ':' + st] || 0) + 1; })); });
-  eq(c['a:dsa'], 188, 'DSA every day');
-  eq(c['c:sql'], 188, 'SQL focus block every day');
-  eq((c['b:java'] || 0) + (c['b:spring'] || 0), 188, 'Slot B fully split across Java/Spring weeks');
-  eq((c['d:aws'] || 0) + (c['d:sd'] || 0), 188, 'Slot D fully split across AWS/SD');
-  eq(c['d:aws'], 94); eq(c['d:sd'], 94);
+  eq(c['a:dsa'], 189, 'DSA every day');
+  eq(c['c:sql'], 189, 'SQL focus block every day');
+  eq((c['b:java'] || 0) + (c['b:spring'] || 0), 189, 'Slot B fully split across Java/Spring weeks');
+  eq((c['d:aws'] || 0) + (c['d:sd'] || 0), 189, 'Slot D fully split across AWS/SD');
+  eq(c['d:aws'], 95); eq(c['d:sd'], 94);
 });
 t('slot hours total 8h/day', () => {
   eq(g.SLOT_H.a + g.SLOT_H.b + g.SLOT_H.c + g.SLOT_H.d, 8);
@@ -444,12 +444,18 @@ t('post-plan shows the completion state', () => {
   global.__api.setToday(2027, 3, 17); f.renderToday();
   ok(getEl('panel-today').innerHTML.indexOf('Plan complete') > 0, 'completion message');
 });
-t('the un-scheduled gap day renders as an explicit rest day', () => {
-  global.__api.setToday(2026, 12, 4); f.renderToday();
-  const h = getEl('panel-today').innerHTML;
-  ok(h.indexOf('Rest day · no session scheduled') > 0, 'handled: ' + h.slice(0, 90));
-  ok(h.indexOf('slot-block') < 0, 'no slots offered');
-  eq(getEl('day-pill').textContent, 'Rest day', 'pill set');
+t('the plan is contiguous — no in-range date falls through to the rest-day branch', () => {
+  // Every calendar date from PLAN_START..PLAN_END must resolve via findDay.
+  // An accidental omission (as 2026-12-04 once was) makes Today show "Rest day"
+  // and the Weeks tab fall back to Week 1 — this guards against that.
+  const pad = n => String(n).padStart(2, '0');
+  const fmt = dt => dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
+  const [sy, sm, sd] = g.PLAN_START.split('-').map(Number);
+  const missing = [];
+  for (let dt = new Date(sy, sm - 1, sd); fmt(dt) <= g.PLAN_END; dt.setDate(dt.getDate() + 1)) {
+    if (!f.findDay(fmt(dt))) missing.push(fmt(dt));
+  }
+  eq(missing.join(','), '', 'no gap days between plan start and end');
 });
 t('a buffer day renders its activity only', () => {
   global.__api.setToday(2027, 3, 3); f.renderToday();
@@ -582,11 +588,11 @@ t('force=true (sync path) does not toggle off', () => {
 });
 
 S('11. UI — Budget & Rules');
-t('budget totals 1504h over 188 days and sums to 100%', () => {
+t('budget totals 1512h over 189 days and sums to 100%', () => {
   R(); f.renderBudget();
   const h = getEl('panel-budget').innerHTML;
-  ok(h.indexOf('1,504 hours') > 0, 'total shown');
-  ok(h.indexOf('188 study days') > 0, 'day count shown');
+  ok(h.indexOf('1,512 hours') > 0, 'total shown');
+  ok(h.indexOf('189 study days') > 0, 'day count shown');
   const pcts = [...h.matchAll(/(\d+\.\d)%<\/div>/g)].map(m => parseFloat(m[1]));
   const sum = pcts.reduce((a, b) => a + b, 0);
   ok(Math.abs(sum - 100) < 1.5, 'percentages sum to ~100, got ' + sum.toFixed(1));
