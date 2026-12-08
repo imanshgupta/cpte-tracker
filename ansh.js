@@ -1191,7 +1191,7 @@ let _timerSyncError = false;       // last live-doc write failed (shown in UI, r
 let _timerLifecycleAttached = false;
 // Build tag shown on the timer tab so a stale (out-of-date) device is obvious
 // at a glance. Bump this together with CACHE_NAME in service-worker.js.
-const BUILD_VERSION = 'v55';
+const BUILD_VERSION = 'v56';
 
 function timerStorageKey() {
   return 'java-prep-timer-v1:' + (CURRENT_USER ? CURRENT_USER.uid : 'anon');
@@ -3101,29 +3101,29 @@ const TRACK_DEFS = {
       {id:'sp-p1', name:'Phase 1 · Core: IoC / DI / Beans (deep)', hours:17.8, topics:[
         {id:'sp-p1-1', name:'CA#4 · DI and IoC — loose coupling', h:0.65, p:'V.High', url:'https://www.youtube.com/watch?v=dT10m_5POfs&list=PLEYgx5hMdopw'},
         {id:'sp-p1-2', name:'CA#5 · IoC Container — @Component / @Autowired / @Bean', h:1.6, p:'V.High', url:'https://www.youtube.com/watch?v=Az9tIgCdaRU&list=PLEYgx5hMdopw'},
-        {id:'sp-p1-9', name:'Durga deep · ApplicationContext vs BeanFactory + container startup (L12–15)', h:1.5, p:'V.High'},
+        {id:'sp-p1-9', name:'Durga · ApplicationContext vs BeanFactory + container startup (SESSION 12–14)', h:1.5, p:'V.High'},
         {id:'sp-p1-3', name:'CA#6 · Circular dependency, bean scopes, lazy/eager', h:1.4, p:'V.High', url:'https://www.youtube.com/watch?v=ass8cR52Cf8&list=PLEYgx5hMdopw'},
-        {id:'sp-p1-10', name:'Durga deep · Scopes + prototype-in-singleton + @Lookup / method injection (L16–18, L41–42)', h:1.5, p:'V.High'},
+        {id:'sp-p1-10', name:'Durga · Bean scopes + Method Injection / @Lookup (SESSION 16–17, 40–41)', h:1.5, p:'V.High'},
         {id:'sp-p1-4', name:'CA#7 · Bean lifecycle — @PostConstruct / @PreDestroy', h:1.45, p:'V.High', url:'https://www.youtube.com/watch?v=WXg3uyZPqYI&list=PLEYgx5hMdopw'},
-        {id:'sp-p1-8', name:'Durga patch · Bean lifecycle internals + BeanPostProcessor (L20–24)', h:1.5, p:'High'},
-        {id:'sp-p1-11', name:'Durga deep · @Configuration proxy mode — full vs lite, @Bean interception (L39)', h:1.0, p:'V.High'},
+        {id:'sp-p1-8', name:'Durga · Bean lifecycle + BeanPostProcessor (SESSION 19–23)', h:1.5, p:'High'},
+        {id:'sp-p1-11', name:'Durga · Java-based @Configuration — @Bean methods (SESSION 18)', h:1.0, p:'V.High'},
         {id:'sp-p1-5', name:'CA#8 · XML configuration (legacy awareness)', h:1.2, p:'Medium', url:'https://www.youtube.com/watch?v=HqBh9hV7rik&list=PLEYgx5hMdopw'},
-        {id:'sp-p1-6', name:'Durga patch · IoC + Constructor/Setter DI deep (L25–29)', h:2.0, p:'High'},
-        {id:'sp-p1-7', name:'Durga patch · Stereotypes + autodiscovery @Service/@Repository (L34–39)', h:2.0, p:'High'},
-        {id:'sp-p1-12', name:'Durga deep · SpEL — Spring Expression Language (L54–56)', h:1.0, p:'Medium'},
-        {id:'sp-p1-13', name:'Durga deep · Event handling + custom events / @EventListener (L46–47)', h:1.0, p:'Medium'}
+        {id:'sp-p1-6', name:'Durga · IoC + Constructor / Setter / Circular DI deep (SESSION 24–28)', h:2.0, p:'High'},
+        {id:'sp-p1-7', name:'Durga · Annotation autowiring + autodiscovery @Service/@Repository (SESSION 33–39)', h:2.0, p:'High'},
+        {id:'sp-p1-12', name:'Durga · SpEL — Spring Expression Language (SESSION 53–55)', h:1.0, p:'Medium'},
+        {id:'sp-p1-13', name:'Durga · Event handling + custom events (SESSION 45–46)', h:1.0, p:'Medium'}
       ]},
       {id:'sp-p2', name:'Phase 2 · AOP (deep)', hours:7.37, topics:[
         {id:'sp-p2-1', name:'CA#22 · Spring AOP — cross-cutting concerns + proxies', h:0.85, p:'V.High', url:'https://www.youtube.com/watch?v=s4B-WbUWEFs&list=PLEYgx5hMdopw'},
         {id:'sp-p2-2', name:'CA#23 · AOP advice types — @Before / @After / @Around', h:1.45, p:'V.High', url:'https://www.youtube.com/watch?v=hMsALeV_uG0&list=PLEYgx5hMdopw'},
         {id:'sp-p2-3', name:'CA#24 · AOP pointcuts + proxy types', h:1.35, p:'High', url:'https://www.youtube.com/watch?v=Kf2V2QYikVY&list=PLEYgx5hMdopw'},
         {id:'sp-p2-4', name:'CA#25 · Custom annotations in AOP (@annotation binding)', h:0.72, p:'High', url:'https://www.youtube.com/watch?v=TT-b9ob-lN8&list=PLEYgx5hMdopw'},
-        {id:'sp-p2-5', name:'Durga patch · AOP terminology, advices, pointcuts, AspectJ (L91–104)', h:3.0, p:'V.High'}
+        {id:'sp-p2-5', name:'Durga · AOP — terminology, advices, pointcuts, AspectJ (SESSION 85–99)', h:3.0, p:'V.High'}
       ]},
       {id:'sp-p3', name:'Phase 3 · Data: JDBC → JPA/Hibernate → Transactions', hours:16.1, topics:[
         {id:'sp-p3-1', name:'CA#26 · JDBC from scratch — CRUD', h:1.0, p:'High', url:'https://www.youtube.com/watch?v=IbCHISQOMUA&list=PLEYgx5hMdopw'},
         {id:'sp-p3-2', name:'CA#27 · Spring JDBC — JdbcTemplate, DataSource', h:1.0, p:'High', url:'https://www.youtube.com/watch?v=OPjnbYbcb2E&list=PLEYgx5hMdopw'},
-        {id:'sp-p3-12', name:'Durga deep · DAO exception hierarchy + @Repository exception translation (L57–60)', h:1.0, p:'High'},
+        {id:'sp-p3-12', name:'Durga · Spring DAO exceptions + JDBC intro (SESSION 56, 59)', h:1.0, p:'High'},
         {id:'sp-p3-3', name:'CA#28 · Hibernate fundamentals — CRUD & entities', h:1.3, p:'V.High', url:'https://www.youtube.com/watch?v=XVQ27D8IIWU&list=PLEYgx5hMdopw'},
         {id:'sp-p3-4', name:'CA#29 · Hibernate internals — persistence context, L1 cache', h:1.2, p:'V.High', url:'https://www.youtube.com/watch?v=0Ko1Ux1otqE&list=PLEYgx5hMdopw'},
         {id:'sp-p3-5', name:'CA#30 · JPA relationships — @OneToMany / @ManyToOne / @OneToOne', h:1.1, p:'V.High', url:'https://www.youtube.com/watch?v=cMwR23y85qk&list=PLEYgx5hMdopw'},
@@ -3131,8 +3131,8 @@ const TRACK_DEFS = {
         {id:'sp-p3-7', name:'CA#32 · Spring Data JPA — JpaRepository, JPQL', h:1.4, p:'V.High', url:'https://www.youtube.com/watch?v=xugZno16FgQ&list=PLEYgx5hMdopw'},
         {id:'sp-p3-8', name:'CA#33 · Spring Transactions — ACID, @Transactional', h:1.2, p:'V.High', url:'https://www.youtube.com/watch?v=mpxdC8fKy1Y&list=PLEYgx5hMdopw'},
         {id:'sp-p3-9', name:'CA#34 · @Transactional propagation + isolation levels', h:1.2, p:'V.High', url:'https://www.youtube.com/watch?v=E_Sb48BFoF0&list=PLEYgx5hMdopw'},
-        {id:'sp-p3-10', name:'Durga patch · Transactions deep — isolation, propagation, programmatic vs declarative (L105–111)', h:2.5, p:'High'},
-        {id:'sp-p3-11', name:'Durga patch · JDBC deep — RowMapper, NamedParams, batch, HikariCP (L61–83 curated)', h:2.0, p:'Medium'}
+        {id:'sp-p3-10', name:'Durga · Transactions — ACID, isolation, programmatic vs declarative (SESSION 100–106)', h:2.5, p:'High'},
+        {id:'sp-p3-11', name:'Durga · Spring JDBC deep — JdbcTemplate, RowMapper, Named params (SESSION 60–69)', h:2.0, p:'Medium'}
       ]},
       {id:'sp-p4', name:'Phase 4 · Web / REST APIs', hours:16.92, topics:[
         {id:'sp-p4-1', name:'CA#14 · How Java web apps work — Servlets, Tomcat, WAR', h:1.8, p:'High', url:'https://www.youtube.com/watch?v=TSHrq65q5dw&list=PLEYgx5hMdopw'},
@@ -3141,14 +3141,14 @@ const TRACK_DEFS = {
         {id:'sp-p4-4', name:'CA#12 · CRUD with MySQL + Spring JPA', h:1.0, p:'High', url:'https://www.youtube.com/watch?v=uRr8_0x_HYw&list=PLEYgx5hMdopw'},
         {id:'sp-p4-5', name:'CA#13 · CRUD with soft delete', h:0.8, p:'Medium', url:'https://www.youtube.com/watch?v=1lUBVZkDANg&list=PLEYgx5hMdopw'},
         {id:'sp-p4-6', name:'CA#16 · DTOs and validations — robust REST API', h:1.1, p:'V.High', url:'https://www.youtube.com/watch?v=vXA78rtCeTY&list=PLEYgx5hMdopw'},
-        {id:'sp-p4-13', name:'Durga deep · Bean Validation (JSR-380) — @Valid, groups, custom validators (L43–45)', h:1.0, p:'High'},
+        {id:'sp-p4-13', name:'Durga · Bean Validations + Web MVC data validation (SESSION 42–44, 138–141)', h:1.0, p:'High'},
         {id:'sp-p4-7', name:'CA#17 · Exception handling — professional APIs', h:1.45, p:'V.High', url:'https://www.youtube.com/watch?v=1au7XK_b1sI&list=PLEYgx5hMdopw'},
         {id:'sp-p4-8', name:'CA#18 · Profiles and YAML — dev vs prod config', h:0.87, p:'High', url:'https://www.youtube.com/watch?v=K3H-rqhndEM&list=PLEYgx5hMdopw'},
         {id:'sp-p4-9', name:'CA#19 · Filters — FilterChain, logging, auth', h:1.1, p:'High', url:'https://www.youtube.com/watch?v=ma-macdL9DI&list=PLEYgx5hMdopw'},
         {id:'sp-p4-10', name:'CA#20 · Filters — modify request/response/headers', h:1.2, p:'Medium', url:'https://www.youtube.com/watch?v=fXcDynZ8C-g&list=PLEYgx5hMdopw'},
         {id:'sp-p4-11', name:'CA#21 · Interceptors — preHandle / postHandle / afterCompletion', h:1.2, p:'High', url:'https://www.youtube.com/watch?v=XE4xsgbArCQ&list=PLEYgx5hMdopw'},
-        {id:'sp-p4-12', name:'Durga patch · MVC flow + @ControllerAdvice + RFC 7807 (L120–127, 154–155)', h:2.0, p:'High'},
-        {id:'sp-p4-14', name:'Durga deep · CORS configuration (L158)', h:0.5, p:'High'}
+        {id:'sp-p4-12', name:'Durga · Spring MVC flow, DispatcherServlet + exception handling (SESSION 117–123, 148)', h:2.0, p:'High'},
+        {id:'sp-p4-14', name:'CORS — @CrossOrigin + global config (Spring docs)', h:0.5, p:'High', url:'https://docs.spring.io/spring-framework/reference/web/webmvc-cors.html'}
       ]},
       {id:'sp-p5', name:'Phase 5 · Spring Security 6', hours:8.6, topics:[
         {id:'sp-p5-1', name:'CA#35 · Spring Security — authentication & authorization', h:1.3, p:'V.High', url:'https://www.youtube.com/watch?v=KVJuG95JSpM&list=PLEYgx5hMdopw'},
@@ -3156,11 +3156,11 @@ const TRACK_DEFS = {
         {id:'sp-p5-3', name:'CA#37 · Authentication internals — the login/filter chain', h:1.3, p:'V.High', url:'https://www.youtube.com/watch?v=0LLpt3OZ03g&list=PLEYgx5hMdopw'},
         {id:'sp-p5-4', name:'CA#38 · JWT authentication — stateless security', h:1.4, p:'V.High', url:'https://www.youtube.com/watch?v=pUWp1EuVnGs&list=PLEYgx5hMdopw'},
         {id:'sp-p5-5', name:'CA#39 · OAuth 2.0 — Google login, OIDC', h:1.4, p:'High', url:'https://www.youtube.com/watch?v=t9kRN4wMVk0&list=PLEYgx5hMdopw'},
-        {id:'sp-p5-6', name:'Durga patch · Security 6 architecture + auth mechanisms (L171–175)', h:2.0, p:'High'}
+        {id:'sp-p5-6', name:'Durga · Spring Security basics — auth mechanisms (SESSION 165–169; classic — use CA#35–39 for Security 6)', h:2.0, p:'High'}
       ]},
       {id:'sp-p6', name:'Phase 6 · Testing & Production', hours:2.4, topics:[
         {id:'sp-p6-1', name:'CA#40 · Testing Spring Boot — JUnit 5, Mockito, MockMvc', h:1.4, p:'V.High', url:'https://www.youtube.com/watch?v=8MAjlB7g6uI&list=PLEYgx5hMdopw'},
-        {id:'sp-p6-2', name:'Durga patch · Spring Boot Actuator deep (L200)', h:1.0, p:'High'}
+        {id:'sp-p6-2', name:'Spring Boot Actuator — health, metrics, observability (Spring docs)', h:1.0, p:'High', url:'https://docs.spring.io/spring-boot/reference/actuator/index.html'}
       ]},
       {id:'sp-p7', name:'Phase 7 · Spring 7 / Boot 4 (currency — Nov 2025 GA)', hours:3.0, topics:[
         {id:'sp-p7-1', name:'Spring Framework 7 · API versioning, @Retryable, @ConcurrencyLimit, JSpecify null-safety', h:1.5, p:'V.High', url:'https://spring.io/blog/2025/11/13/spring-framework-7-0-general-availability/'},
