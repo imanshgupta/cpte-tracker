@@ -1191,7 +1191,7 @@ let _timerSyncError = false;       // last live-doc write failed (shown in UI, r
 let _timerLifecycleAttached = false;
 // Build tag shown on the timer tab so a stale (out-of-date) device is obvious
 // at a glance. Bump this together with CACHE_NAME in service-worker.js.
-const BUILD_VERSION = 'v54';
+const BUILD_VERSION = 'v55';
 
 function timerStorageKey() {
   return 'java-prep-timer-v1:' + (CURRENT_USER ? CURRENT_USER.uid : 'anon');
@@ -3089,162 +3089,108 @@ const TRACK_DEFS = {
   },
 
   spring: {
-    name:'Spring', color:'#6a994e', totalHours:141, courseUrl:'https://www.durgasoftonline.com/s/courses/5ee5e2c60cf258afb2078619/take',
+    name:'Spring', color:'#6a994e', totalHours:104, courseUrl:'https://www.durgasoftonline.com/s/courses/5ee5e2c60cf258afb2078619/take',
     groups:[
-      {id:'sp-all', name:'Spring Framework Lectures (L1–L200)', hours:141.005, topics:[
-        {id:'sp-l1', name:'L1 · Enterprise Architecture, 1/2/3-Tier (1 of 3)', h:0.333, p:'V.High'},
-        {id:'sp-l2', name:'L2 · Enterprise Architecture, 1/2/3-Tier (2 of 3)', h:0.333, p:'V.High'},
-        {id:'sp-l3', name:'L3 · Enterprise Architecture, 1/2/3-Tier (3 of 3)', h:0.333, p:'V.High'},
-        {id:'sp-l4', name:'L4 · Model 1 vs Model 2', h:0.333, p:'V.High'},
-        {id:'sp-l5', name:'L5 · MVC Architecture', h:0.333, p:'V.High'},
-        {id:'sp-l6', name:'L6 · Framework comparison', h:0.333, p:'V.High'},
-        {id:'sp-l7', name:'L7 · Spring history', h:0.333, p:'V.High'},
-        {id:'sp-l8', name:'L8 · Modules', h:0.333, p:'V.High'},
-        {id:'sp-l9', name:'L9 · App Development-1', h:0.333, p:'V.High'},
-        {id:'sp-l10', name:'L10 · App Dev-2', h:0.667, p:'V.High'},
-        {id:'sp-l11', name:'L11 · 3', h:0.667, p:'V.High'},
-        {id:'sp-l12', name:'L12 · BeanFactory Resources', h:0.667, p:'V.High'},
-        {id:'sp-l13', name:'L13 · ApplicationContext, BeanFactory vs ApplicationContext (1 of 3)', h:0.667, p:'V.High'},
-        {id:'sp-l14', name:'L14 · ApplicationContext, BeanFactory vs ApplicationContext (2 of 3)', h:0.667, p:'V.High'},
-        {id:'sp-l15', name:'L15 · ApplicationContext, BeanFactory vs ApplicationContext (3 of 3)', h:0.667, p:'V.High'},
-        {id:'sp-l16', name:'L16 · Beans + Scopes (singleton/prototype/request/session) (1 of 3)', h:0.667, p:'V.High'},
-        {id:'sp-l17', name:'L17 · Beans + Scopes (singleton/prototype/request/session) (2 of 3)', h:0.667, p:'V.High'},
-        {id:'sp-l18', name:'L18 · Beans + Scopes (singleton/prototype/request/session) (3 of 3)', h:0.667, p:'V.High'},
-        {id:'sp-l19', name:'L19 · Java Configurations', h:0.667, p:'V.High'},
-        {id:'sp-l20', name:'L20 · Bean Lifecycle (init', h:0.667, p:'V.High'},
-        {id:'sp-l21', name:'L21 · Destroy)', h:0.667, p:'V.High'},
-        {id:'sp-l22', name:'L22 · Bean Lifecycle deep', h:0.667, p:'V.High'},
-        {id:'sp-l23', name:'L23 · Inheritance', h:0.667, p:'V.High'},
-        {id:'sp-l24', name:'L24 · BeanPostProcessor', h:0.667, p:'V.High'},
-        {id:'sp-l25', name:'L25 · IoC + Constructor DI + Setter DI + List/Set/Map (1 of 3)', h:0.667, p:'V.High'},
-        {id:'sp-l26', name:'L26 · IoC + Constructor DI + Setter DI + List/Set/Map (2 of 3)', h:0.667, p:'V.High'},
-        {id:'sp-l27', name:'L27 · IoC + Constructor DI + Setter DI + List/Set/Map (3 of 3)', h:0.667, p:'V.High'},
-        {id:'sp-l28', name:'L28 · Circular DI', h:0.667, p:'V.High'},
-        {id:'sp-l29', name:'L29 · Constructor vs Setter', h:0.667, p:'V.High'},
-        {id:'sp-l30', name:'L30 · Namespaces', h:0.667, p:'V.High'},
-        {id:'sp-l31', name:'L31 · C-Namespace + Autowiring + Bean Collaboration + XML autowiring (1 of 3)', h:0.667, p:'V.High'},
-        {id:'sp-l32', name:'L32 · C-Namespace + Autowiring + Bean Collaboration + XML autowiring (2 of 3)', h:0.667, p:'V.High'},
-        {id:'sp-l33', name:'L33 · C-Namespace + Autowiring + Bean Collaboration + XML autowiring (3 of 3)', h:0.667, p:'V.High'},
-        {id:'sp-l34', name:'L34 · Annotation-Based Autowiring', h:1.0, p:'V.High'},
-        {id:'sp-l35', name:'L35 · Autodiscovery-1 (@Component)', h:1.0, p:'V.High'},
-        {id:'sp-l36', name:'L36 · Autodiscovery-2,3 (@Service, @Repository, meta-annotations) (1 of 2)', h:1.0, p:'V.High'},
-        {id:'sp-l37', name:'L37 · Autodiscovery-2,3 (@Service, @Repository, meta-annotations) (2 of 2)', h:1.0, p:'V.High'},
-        {id:'sp-l38', name:'L38 · Autodiscovery-4', h:1.0, p:'V.High'},
-        {id:'sp-l39', name:'L39 · Java-Based Autowiring (@Configuration deep)', h:1.0, p:'V.High'},
-        {id:'sp-l40', name:'L40 · Explicit Wiring vs Autowiring drawbacks', h:1.0, p:'High'},
-        {id:'sp-l41', name:'L41 · Method Injection', h:1.0, p:'High'},
-        {id:'sp-l42', name:'L42 · Method Replacement', h:1.0, p:'High'},
-        {id:'sp-l43', name:'L43 · Bean Validations-1', h:1.0, p:'V.High'},
-        {id:'sp-l44', name:'L44 · 2', h:1.0, p:'V.High'},
-        {id:'sp-l45', name:'L45 · Bean Validations-3', h:1.0, p:'High'},
-        {id:'sp-l46', name:'L46 · Event Handling', h:1.0, p:'High'},
-        {id:'sp-l47', name:'L47 · Custom Event Handling', h:1.0, p:'High'},
-        {id:'sp-l48', name:'L48 · Internationalization-1', h:1.0, p:'High'},
-        {id:'sp-l49', name:'L49 · Internationalization-2', h:1.0, p:'Medium'},
-        {id:'sp-l50', name:'L50 · Bean Manipulations & Wrappers-1', h:1.0, p:'Medium'},
-        {id:'sp-l51', name:'L51 · Bean Wrappers-2', h:1.0, p:'Medium'},
-        {id:'sp-l52', name:'L52 · Property Editors', h:1.0, p:'Medium'},
-        {id:'sp-l53', name:'L53 · Profiling', h:1.0, p:'High'},
-        {id:'sp-l54', name:'L54 · SpEL-1', h:1.0, p:'High'},
-        {id:'sp-l55', name:'L55 · SpEL-2', h:1.0, p:'High'},
-        {id:'sp-l56', name:'L56 · 3', h:1.0, p:'High'},
-        {id:'sp-l57', name:'L57 · DAO Introduction', h:1.0, p:'V.High'},
-        {id:'sp-l60', name:'L60 · Spring DAO Exceptions + Spring JDBC Intro (1 of 1)', h:1.0, p:'V.High'},
-        {id:'sp-l61', name:'L61 · JdbcTemplate-1', h:1.0, p:'V.High'},
-        {id:'sp-l62', name:'L62 · 2 (basic queries)', h:1.0, p:'V.High'},
-        {id:'sp-l63', name:'L63 · JdbcTemplate-3,4 (RowMapper, BeanPropertyRowMapper) (1 of 2)', h:1.0, p:'V.High'},
-        {id:'sp-l64', name:'L64 · JdbcTemplate-3,4 (RowMapper, BeanPropertyRowMapper) (2 of 2)', h:1.0, p:'V.High'},
-        {id:'sp-l65', name:'L65 · Positional + Named Parameters (1 of 1)', h:1.0, p:'V.High'},
-        {id:'sp-l66', name:'L66 · NamedParameterJdbcTemplate-1', h:1.0, p:'V.High'},
-        {id:'sp-l67', name:'L67 · 2', h:1.0, p:'V.High'},
-        {id:'sp-l73', name:'L73 · Batch Updates-1', h:1.0, p:'High'},
-        {id:'sp-l74', name:'L74 · 2', h:1.0, p:'High'},
-        {id:'sp-l75', name:'L75 · Stored Procedures and Functions-1', h:1.0, p:'High'},
-        {id:'sp-l76', name:'L76 · 2', h:1.0, p:'High'},
-        {id:'sp-l77', name:'L77 · Stored Procedures and Functions-3', h:1.0, p:'High'},
-        {id:'sp-l78', name:'L78 · 4', h:1.0, p:'High'},
-        {id:'sp-l79', name:'L79 · BLOB and CLOB-1', h:1.0, p:'Medium'},
-        {id:'sp-l80', name:'L80 · BLOB and CLOB-2', h:1.0, p:'Medium'},
-        {id:'sp-l81', name:'L81 · 3', h:1.0, p:'Medium'},
-        {id:'sp-l82', name:'L82 · Connection Pooling-1,2 + HikariCP modern config (1 of 2)', h:1.0, p:'V.High'},
-        {id:'sp-l83', name:'L83 · Connection Pooling-1,2 + HikariCP modern config (2 of 2)', h:1.0, p:'V.High'},
-        {id:'sp-l84', name:'L84 · Connection Pooling-3', h:1.0, p:'High'},
-        {id:'sp-l85', name:'L85 · 4', h:1.0, p:'High'},
-        {id:'sp-l91', name:'L91 · AOP Introduction', h:1.0, p:'V.High'},
-        {id:'sp-l92', name:'L92 · Terminology', h:1.0, p:'V.High'},
-        {id:'sp-l93', name:'L93 · Advices', h:1.0, p:'V.High'},
-        {id:'sp-l94', name:'L94 · Pointcuts', h:1.0, p:'V.High'},
-        {id:'sp-l95', name:'L95 · MethodBeforeAdvice-1', h:1.0, p:'V.High'},
-        {id:'sp-l96', name:'L96 · MethodBeforeAdvice-2', h:1.0, p:'V.High'},
-        {id:'sp-l97', name:'L97 · AfterAdvice', h:1.0, p:'V.High'},
-        {id:'sp-l98', name:'L98 · ThrowsAdvice', h:1.0, p:'V.High'},
-        {id:'sp-l99', name:'L99 · AroundAdvice', h:1.0, p:'V.High'},
-        {id:'sp-l100', name:'L100 · AspectJ Style AOP', h:1.0, p:'High'},
-        {id:'sp-l101', name:'L101 · Declarative-1', h:1.0, p:'High'},
-        {id:'sp-l102', name:'L102 · Declarative-2', h:1.0, p:'High'},
-        {id:'sp-l103', name:'L103 · AspectJ Annotation Style-1', h:1.0, p:'High'},
-        {id:'sp-l104', name:'L104 · AspectJ Annotation-2', h:1.0, p:'V.High'},
-        {id:'sp-l105', name:'L105 · Transactions Intro', h:1.0, p:'V.High'},
-        {id:'sp-l106', name:'L106 · ACID + Isolation + Transaction Support in Spring (1 of 2)', h:1.0, p:'V.High'},
-        {id:'sp-l107', name:'L107 · ACID + Isolation + Transaction Support in Spring (2 of 2)', h:1.0, p:'V.High'},
-        {id:'sp-l108', name:'L108 · Programmatic Transaction Management-1', h:1.0, p:'V.High'},
-        {id:'sp-l109', name:'L109 · 2', h:1.0, p:'V.High'},
-        {id:'sp-l110', name:'L110 · Declarative Tx with XML', h:1.0, p:'V.High'},
-        {id:'sp-l111', name:'L111 · Annotations', h:1.0, p:'V.High'},
-        {id:'sp-l112', name:'L112 · Hibernate Intro', h:1.0, p:'V.High'},
-        {id:'sp-l113', name:'L113 · Application', h:1.0, p:'V.High'},
-        {id:'sp-l114', name:'L114 · Spring-Hibernate Integration-1', h:1.0, p:'V.High'},
-        {id:'sp-l115', name:'L115 · 2', h:1.0, p:'V.High'},
-        {id:'sp-l116', name:'L116 · Spring-Hibernate Integration-3', h:1.0, p:'V.High'},
-        {id:'sp-l117', name:'L117 · JPA Intro', h:1.0, p:'V.High'},
-        {id:'sp-l118', name:'L118 · JPA Application', h:1.0, p:'V.High'},
-        {id:'sp-l119', name:'L119 · Spring-JPA Integration', h:1.0, p:'V.High'},
-        {id:'sp-l120', name:'L120 · Spring Web MVC Introduction-1', h:1.0, p:'V.High'},
-        {id:'sp-l121', name:'L121 · 2', h:1.0, p:'V.High'},
-        {id:'sp-l122', name:'L122 · MVC Elements + Flow + DispatcherServlet (1 of 2)', h:1.0, p:'V.High'},
-        {id:'sp-l123', name:'L123 · MVC Elements + Flow + DispatcherServlet (2 of 2)', h:1.0, p:'V.High'},
-        {id:'sp-l124', name:'L124 · HandlerMapping + Controller + ViewResolver basics (1 of 2)', h:1.0, p:'V.High'},
-        {id:'sp-l125', name:'L125 · HandlerMapping + Controller + ViewResolver basics (2 of 2)', h:1.0, p:'V.High'},
-        {id:'sp-l126', name:'L126 · Spring MVC Application', h:1.0, p:'V.High'},
-        {id:'sp-l127', name:'L127 · Internal Flow-1', h:1.0, p:'V.High'},
-        {id:'sp-l128', name:'L128 · MVC Application-2,3 + Login Application (1 of 2)', h:1.0, p:'High'},
-        {id:'sp-l129', name:'L129 · MVC Application-2,3 + Login Application (2 of 2)', h:1.0, p:'High'},
-        {id:'sp-l130', name:'L130 · @SessionAttribute + @RequestParam + REST intro (1 of 1)', h:1.0, p:'High'},
-        {id:'sp-l147', name:'L147 · BeanNameUrlHandlerMapping', h:1.0, p:'High'},
-        {id:'sp-l148', name:'L148 · SimpleUrlHandlerMapping', h:1.0, p:'High'},
-        {id:'sp-l149', name:'L149 · DefaultAnnotationHandlerMapping', h:1.0, p:'High'},
-        {id:'sp-l150', name:'L150 · HandlerInterceptor-1', h:1.0, p:'High'},
-        {id:'sp-l151', name:'L151 · HandlerInterceptor-2 + View Resolvers (URLBased, InternalResource) (1 of 2)', h:1.0, p:'High'},
-        {id:'sp-l152', name:'L152 · HandlerInterceptor-2 + View Resolvers (URLBased, InternalResource) (2 of 2)', h:1.0, p:'High'},
-        {id:'sp-l153', name:'L153 · XMLViewResolver', h:1.0, p:'V.High'},
-        {id:'sp-l154', name:'L154 · Exception Handling (@ControllerAdvice)', h:1.0, p:'V.High'},
-        {id:'sp-l155', name:'L155 · RFC 7807 + Global error handling supplement (1 of 1)', h:1.0, p:'V.High'},
-        {id:'sp-l156', name:'L156 · File Uploading', h:1.0, p:'High'},
-        {id:'sp-l157', name:'L157 · File Downloading', h:1.0, p:'High'},
-        {id:'sp-l158', name:'L158 · Internationalization-1 + CORS configuration (1 of 1)', h:2.0, p:'High'},
-        {id:'sp-l171', name:'L171 · Web Security Introduction', h:1.0, p:'V.High'},
-        {id:'sp-l172', name:'L172 · Authentication Mechanisms-1', h:1.0, p:'V.High'},
-        {id:'sp-l173', name:'L173 · Authentication Mechanisms-2', h:1.0, p:'V.High'},
-        {id:'sp-l174', name:'L174 · 3', h:1.0, p:'V.High'},
-        {id:'sp-l175', name:'L175 · Spring Security Models + Spring Security 6 architecture (1 of 1)', h:1.0, p:'V.High'},
-        {id:'sp-l176', name:'L176 · Maven Introduction', h:1.0, p:'High'},
-        {id:'sp-l177', name:'L177 · POM-1', h:1.0, p:'High'},
-        {id:'sp-l178', name:'L178 · POM-2 + POM-3 (Dependency mgmt + scope + inheritance) (1 of 2)', h:1.0, p:'High'},
-        {id:'sp-l179', name:'L179 · POM-2 + POM-3 (Dependency mgmt + scope + inheritance) (2 of 2)', h:1.0, p:'High'},
-        {id:'sp-l180', name:'L180 · POM-4 (Build Configurations + Profiles) (1 of 1)', h:1.0, p:'High'},
-        {id:'sp-l187', name:'L187 · Spring Boot Introduction', h:1.0, p:'V.High'},
-        {id:'sp-l188', name:'L188 · Features', h:1.0, p:'V.High'},
-        {id:'sp-l189-191', name:'L189+L191 · Boot with Eclipse + Initializr', h:2.0, p:'High'},
-        {id:'sp-l192', name:'L192 · Postman', h:1.0, p:'High'},
-        {id:'sp-l193', name:'L193 · User Forms Application', h:1.0, p:'High'},
-        {id:'sp-l194', name:'L194 · Spring Boot with Spring JDBC-1', h:1.0, p:'V.High'},
-        {id:'sp-l195', name:'L195 · 2', h:1.0, p:'V.High'},
-        {id:'sp-l196', name:'L196 · Spring Boot with Spring JDBC-3', h:1.0, p:'V.High'},
-        {id:'sp-l197', name:'L197 · 4', h:1.0, p:'V.High'},
-        {id:'sp-l198', name:'L198 · Spring Data JDBC-1', h:1.0, p:'V.High'},
-        {id:'sp-l199', name:'L199 · 2', h:1.0, p:'V.High'},
-        {id:'sp-l200', name:'L200 · Spring Boot Actuator deep', h:2.0, p:'High'},
+      {id:'sp-p0', name:'Phase 0 · Boot-First Quick Start (get an app running)', hours:4.45, topics:[
+        {id:'sp-p0-1', name:'CA#1 · Why Spring exists — Framework + Boot intro', h:0.75, p:'V.High', url:'https://www.youtube.com/watch?v=Q04sTEwC7Kg&list=PLEYgx5hMdopw'},
+        {id:'sp-p0-2', name:'CA#2 · Build your first Spring Boot REST API', h:0.6, p:'V.High', url:'https://www.youtube.com/watch?v=PVreyET_Q6I&list=PLEYgx5hMdopw'},
+        {id:'sp-p0-3', name:'CA#9 · Spring Boot Core — @SpringBootApplication + auto-config', h:1.0, p:'V.High', url:'https://www.youtube.com/watch?v=a06KMY209AA&list=PLEYgx5hMdopw'},
+        {id:'sp-p0-4', name:'CA#10 · application.properties, @Value, Runner', h:0.6, p:'High', url:'https://www.youtube.com/watch?v=4naCY3vCSfk&list=PLEYgx5hMdopw'},
+        {id:'sp-p0-5', name:'CA#3 · Maven — POM, dependencies, lifecycle', h:1.5, p:'High', url:'https://www.youtube.com/watch?v=N2EXGMJVwUU&list=PLEYgx5hMdopw'}
       ]},
+      {id:'sp-p1', name:'Phase 1 · Core: IoC / DI / Beans (deep)', hours:17.8, topics:[
+        {id:'sp-p1-1', name:'CA#4 · DI and IoC — loose coupling', h:0.65, p:'V.High', url:'https://www.youtube.com/watch?v=dT10m_5POfs&list=PLEYgx5hMdopw'},
+        {id:'sp-p1-2', name:'CA#5 · IoC Container — @Component / @Autowired / @Bean', h:1.6, p:'V.High', url:'https://www.youtube.com/watch?v=Az9tIgCdaRU&list=PLEYgx5hMdopw'},
+        {id:'sp-p1-9', name:'Durga deep · ApplicationContext vs BeanFactory + container startup (L12–15)', h:1.5, p:'V.High'},
+        {id:'sp-p1-3', name:'CA#6 · Circular dependency, bean scopes, lazy/eager', h:1.4, p:'V.High', url:'https://www.youtube.com/watch?v=ass8cR52Cf8&list=PLEYgx5hMdopw'},
+        {id:'sp-p1-10', name:'Durga deep · Scopes + prototype-in-singleton + @Lookup / method injection (L16–18, L41–42)', h:1.5, p:'V.High'},
+        {id:'sp-p1-4', name:'CA#7 · Bean lifecycle — @PostConstruct / @PreDestroy', h:1.45, p:'V.High', url:'https://www.youtube.com/watch?v=WXg3uyZPqYI&list=PLEYgx5hMdopw'},
+        {id:'sp-p1-8', name:'Durga patch · Bean lifecycle internals + BeanPostProcessor (L20–24)', h:1.5, p:'High'},
+        {id:'sp-p1-11', name:'Durga deep · @Configuration proxy mode — full vs lite, @Bean interception (L39)', h:1.0, p:'V.High'},
+        {id:'sp-p1-5', name:'CA#8 · XML configuration (legacy awareness)', h:1.2, p:'Medium', url:'https://www.youtube.com/watch?v=HqBh9hV7rik&list=PLEYgx5hMdopw'},
+        {id:'sp-p1-6', name:'Durga patch · IoC + Constructor/Setter DI deep (L25–29)', h:2.0, p:'High'},
+        {id:'sp-p1-7', name:'Durga patch · Stereotypes + autodiscovery @Service/@Repository (L34–39)', h:2.0, p:'High'},
+        {id:'sp-p1-12', name:'Durga deep · SpEL — Spring Expression Language (L54–56)', h:1.0, p:'Medium'},
+        {id:'sp-p1-13', name:'Durga deep · Event handling + custom events / @EventListener (L46–47)', h:1.0, p:'Medium'}
+      ]},
+      {id:'sp-p2', name:'Phase 2 · AOP (deep)', hours:7.37, topics:[
+        {id:'sp-p2-1', name:'CA#22 · Spring AOP — cross-cutting concerns + proxies', h:0.85, p:'V.High', url:'https://www.youtube.com/watch?v=s4B-WbUWEFs&list=PLEYgx5hMdopw'},
+        {id:'sp-p2-2', name:'CA#23 · AOP advice types — @Before / @After / @Around', h:1.45, p:'V.High', url:'https://www.youtube.com/watch?v=hMsALeV_uG0&list=PLEYgx5hMdopw'},
+        {id:'sp-p2-3', name:'CA#24 · AOP pointcuts + proxy types', h:1.35, p:'High', url:'https://www.youtube.com/watch?v=Kf2V2QYikVY&list=PLEYgx5hMdopw'},
+        {id:'sp-p2-4', name:'CA#25 · Custom annotations in AOP (@annotation binding)', h:0.72, p:'High', url:'https://www.youtube.com/watch?v=TT-b9ob-lN8&list=PLEYgx5hMdopw'},
+        {id:'sp-p2-5', name:'Durga patch · AOP terminology, advices, pointcuts, AspectJ (L91–104)', h:3.0, p:'V.High'}
+      ]},
+      {id:'sp-p3', name:'Phase 3 · Data: JDBC → JPA/Hibernate → Transactions', hours:16.1, topics:[
+        {id:'sp-p3-1', name:'CA#26 · JDBC from scratch — CRUD', h:1.0, p:'High', url:'https://www.youtube.com/watch?v=IbCHISQOMUA&list=PLEYgx5hMdopw'},
+        {id:'sp-p3-2', name:'CA#27 · Spring JDBC — JdbcTemplate, DataSource', h:1.0, p:'High', url:'https://www.youtube.com/watch?v=OPjnbYbcb2E&list=PLEYgx5hMdopw'},
+        {id:'sp-p3-12', name:'Durga deep · DAO exception hierarchy + @Repository exception translation (L57–60)', h:1.0, p:'High'},
+        {id:'sp-p3-3', name:'CA#28 · Hibernate fundamentals — CRUD & entities', h:1.3, p:'V.High', url:'https://www.youtube.com/watch?v=XVQ27D8IIWU&list=PLEYgx5hMdopw'},
+        {id:'sp-p3-4', name:'CA#29 · Hibernate internals — persistence context, L1 cache', h:1.2, p:'V.High', url:'https://www.youtube.com/watch?v=0Ko1Ux1otqE&list=PLEYgx5hMdopw'},
+        {id:'sp-p3-5', name:'CA#30 · JPA relationships — @OneToMany / @ManyToOne / @OneToOne', h:1.1, p:'V.High', url:'https://www.youtube.com/watch?v=cMwR23y85qk&list=PLEYgx5hMdopw'},
+        {id:'sp-p3-6', name:'CA#31 · JPA cascading, lazy loading, N+1 problem', h:1.2, p:'V.High', url:'https://www.youtube.com/watch?v=mB4NMgaZE8U&list=PLEYgx5hMdopw'},
+        {id:'sp-p3-7', name:'CA#32 · Spring Data JPA — JpaRepository, JPQL', h:1.4, p:'V.High', url:'https://www.youtube.com/watch?v=xugZno16FgQ&list=PLEYgx5hMdopw'},
+        {id:'sp-p3-8', name:'CA#33 · Spring Transactions — ACID, @Transactional', h:1.2, p:'V.High', url:'https://www.youtube.com/watch?v=mpxdC8fKy1Y&list=PLEYgx5hMdopw'},
+        {id:'sp-p3-9', name:'CA#34 · @Transactional propagation + isolation levels', h:1.2, p:'V.High', url:'https://www.youtube.com/watch?v=E_Sb48BFoF0&list=PLEYgx5hMdopw'},
+        {id:'sp-p3-10', name:'Durga patch · Transactions deep — isolation, propagation, programmatic vs declarative (L105–111)', h:2.5, p:'High'},
+        {id:'sp-p3-11', name:'Durga patch · JDBC deep — RowMapper, NamedParams, batch, HikariCP (L61–83 curated)', h:2.0, p:'Medium'}
+      ]},
+      {id:'sp-p4', name:'Phase 4 · Web / REST APIs', hours:16.92, topics:[
+        {id:'sp-p4-1', name:'CA#14 · How Java web apps work — Servlets, Tomcat, WAR', h:1.8, p:'High', url:'https://www.youtube.com/watch?v=TSHrq65q5dw&list=PLEYgx5hMdopw'},
+        {id:'sp-p4-2', name:'CA#15 · Spring MVC architecture + DispatcherServlet', h:1.3, p:'V.High', url:'https://www.youtube.com/watch?v=M7_XxF6Zczw&list=PLEYgx5hMdopw'},
+        {id:'sp-p4-3', name:'CA#11 · CRUD project from scratch — API & architecture', h:1.6, p:'V.High', url:'https://www.youtube.com/watch?v=6kCCIdLLGRs&list=PLEYgx5hMdopw'},
+        {id:'sp-p4-4', name:'CA#12 · CRUD with MySQL + Spring JPA', h:1.0, p:'High', url:'https://www.youtube.com/watch?v=uRr8_0x_HYw&list=PLEYgx5hMdopw'},
+        {id:'sp-p4-5', name:'CA#13 · CRUD with soft delete', h:0.8, p:'Medium', url:'https://www.youtube.com/watch?v=1lUBVZkDANg&list=PLEYgx5hMdopw'},
+        {id:'sp-p4-6', name:'CA#16 · DTOs and validations — robust REST API', h:1.1, p:'V.High', url:'https://www.youtube.com/watch?v=vXA78rtCeTY&list=PLEYgx5hMdopw'},
+        {id:'sp-p4-13', name:'Durga deep · Bean Validation (JSR-380) — @Valid, groups, custom validators (L43–45)', h:1.0, p:'High'},
+        {id:'sp-p4-7', name:'CA#17 · Exception handling — professional APIs', h:1.45, p:'V.High', url:'https://www.youtube.com/watch?v=1au7XK_b1sI&list=PLEYgx5hMdopw'},
+        {id:'sp-p4-8', name:'CA#18 · Profiles and YAML — dev vs prod config', h:0.87, p:'High', url:'https://www.youtube.com/watch?v=K3H-rqhndEM&list=PLEYgx5hMdopw'},
+        {id:'sp-p4-9', name:'CA#19 · Filters — FilterChain, logging, auth', h:1.1, p:'High', url:'https://www.youtube.com/watch?v=ma-macdL9DI&list=PLEYgx5hMdopw'},
+        {id:'sp-p4-10', name:'CA#20 · Filters — modify request/response/headers', h:1.2, p:'Medium', url:'https://www.youtube.com/watch?v=fXcDynZ8C-g&list=PLEYgx5hMdopw'},
+        {id:'sp-p4-11', name:'CA#21 · Interceptors — preHandle / postHandle / afterCompletion', h:1.2, p:'High', url:'https://www.youtube.com/watch?v=XE4xsgbArCQ&list=PLEYgx5hMdopw'},
+        {id:'sp-p4-12', name:'Durga patch · MVC flow + @ControllerAdvice + RFC 7807 (L120–127, 154–155)', h:2.0, p:'High'},
+        {id:'sp-p4-14', name:'Durga deep · CORS configuration (L158)', h:0.5, p:'High'}
+      ]},
+      {id:'sp-p5', name:'Phase 5 · Spring Security 6', hours:8.6, topics:[
+        {id:'sp-p5-1', name:'CA#35 · Spring Security — authentication & authorization', h:1.3, p:'V.High', url:'https://www.youtube.com/watch?v=KVJuG95JSpM&list=PLEYgx5hMdopw'},
+        {id:'sp-p5-2', name:'CA#36 · DB authentication + password security', h:1.2, p:'V.High', url:'https://www.youtube.com/watch?v=iF8KMT51QtY&list=PLEYgx5hMdopw'},
+        {id:'sp-p5-3', name:'CA#37 · Authentication internals — the login/filter chain', h:1.3, p:'V.High', url:'https://www.youtube.com/watch?v=0LLpt3OZ03g&list=PLEYgx5hMdopw'},
+        {id:'sp-p5-4', name:'CA#38 · JWT authentication — stateless security', h:1.4, p:'V.High', url:'https://www.youtube.com/watch?v=pUWp1EuVnGs&list=PLEYgx5hMdopw'},
+        {id:'sp-p5-5', name:'CA#39 · OAuth 2.0 — Google login, OIDC', h:1.4, p:'High', url:'https://www.youtube.com/watch?v=t9kRN4wMVk0&list=PLEYgx5hMdopw'},
+        {id:'sp-p5-6', name:'Durga patch · Security 6 architecture + auth mechanisms (L171–175)', h:2.0, p:'High'}
+      ]},
+      {id:'sp-p6', name:'Phase 6 · Testing & Production', hours:2.4, topics:[
+        {id:'sp-p6-1', name:'CA#40 · Testing Spring Boot — JUnit 5, Mockito, MockMvc', h:1.4, p:'V.High', url:'https://www.youtube.com/watch?v=8MAjlB7g6uI&list=PLEYgx5hMdopw'},
+        {id:'sp-p6-2', name:'Durga patch · Spring Boot Actuator deep (L200)', h:1.0, p:'High'}
+      ]},
+      {id:'sp-p7', name:'Phase 7 · Spring 7 / Boot 4 (currency — Nov 2025 GA)', hours:3.0, topics:[
+        {id:'sp-p7-1', name:'Spring Framework 7 · API versioning, @Retryable, @ConcurrencyLimit, JSpecify null-safety', h:1.5, p:'V.High', url:'https://spring.io/blog/2025/11/13/spring-framework-7-0-general-availability/'},
+        {id:'sp-p7-2', name:'Spring Boot 4 · Modularization, Jackson 3, starter renames, OTel starter, HTTP service clients, Data AOT', h:1.5, p:'V.High', url:'https://www.infoq.com/articles/spring-team-spring-7-boot-4/'}
+      ]},
+      {id:'sp-p8', name:'Phase 8 · Microservices (Kafka · Docker · Kubernetes · observability)', hours:15.2, topics:[
+        {id:'sp-p8-1', name:'CA · Production-grade API Gateway (6-part series)', h:6.0, p:'V.High', url:'https://www.youtube.com/watch?v=-Wv5uCu2PIg&list=PLEYgx5hMdopw'},
+        {id:'sp-p8-2', name:'ProgTechie · Microservices architecture + services setup', h:1.5, p:'V.High', url:'https://www.youtube.com/watch?v=yn_stY3HCr8'},
+        {id:'sp-p8-3', name:'ProgTechie · Service discovery (Eureka) + API Gateway', h:1.0, p:'V.High', url:'https://www.youtube.com/watch?v=yn_stY3HCr8'},
+        {id:'sp-p8-4', name:'ProgTechie · Event-driven with Apache Kafka', h:1.2, p:'V.High', url:'https://www.youtube.com/watch?v=yn_stY3HCr8'},
+        {id:'sp-p8-5', name:'ProgTechie · Security with Keycloak (OAuth2 / OIDC)', h:1.0, p:'High', url:'https://www.youtube.com/watch?v=yn_stY3HCr8'},
+        {id:'sp-p8-6', name:'ProgTechie · Observability — Grafana, Prometheus, Loki, Tempo', h:1.2, p:'V.High', url:'https://www.youtube.com/watch?v=yn_stY3HCr8'},
+        {id:'sp-p8-7', name:'ProgTechie · Resilience — circuit breaker (Resilience4j)', h:0.8, p:'High', url:'https://www.youtube.com/watch?v=yn_stY3HCr8'},
+        {id:'sp-p8-8', name:'ProgTechie · Dockerize services (Docker Compose)', h:1.0, p:'V.High', url:'https://www.youtube.com/watch?v=yn_stY3HCr8'},
+        {id:'sp-p8-9', name:'ProgTechie · Kubernetes deployment', h:1.5, p:'V.High', url:'https://www.youtube.com/watch?v=yn_stY3HCr8'}
+      ]},
+      {id:'sp-p9', name:'Phase 9 · Spring AI (RAG · tools · agents)', hours:5.7, topics:[
+        {id:'sp-p9-1', name:'DanVega · Spring AI fundamentals — ChatClient, prompts', h:1.5, p:'V.High', url:'https://www.youtube.com/watch?v=FzLABAppJfM'},
+        {id:'sp-p9-2', name:'DanVega · RAG with Spring AI + vector store (pgvector)', h:1.5, p:'V.High', url:'https://www.youtube.com/watch?v=FzLABAppJfM'},
+        {id:'sp-p9-3', name:'DanVega · Tools / function calling + MCP', h:1.2, p:'High', url:'https://www.youtube.com/watch?v=FzLABAppJfM'},
+        {id:'sp-p9-4', name:'DanVega · Capstone — RAG Financial Advisor (BFSI)', h:1.5, p:'High', url:'https://www.youtube.com/watch?v=6Pgmr7xMjiY'}
+      ]},
+      {id:'sp-p10', name:'Phase 10 · Interview Drill', hours:6.5, topics:[
+        {id:'sp-p10-1', name:'Revise · IoC, bean lifecycle, scopes, DI internals', h:1.0, p:'V.High'},
+        {id:'sp-p10-2', name:'Revise · AOP proxies, @Transactional internals, isolation/propagation', h:1.0, p:'V.High'},
+        {id:'sp-p10-3', name:'Revise · JPA/Hibernate (N+1, lazy, caching), Spring Data', h:1.0, p:'V.High'},
+        {id:'sp-p10-4', name:'Revise · Security filter chain, JWT, OAuth2', h:1.0, p:'V.High'},
+        {id:'sp-p10-5', name:'Spring interview Q&A bank (roadmap.sh)', h:1.0, p:'High', url:'https://roadmap.sh/questions/spring-boot'},
+        {id:'sp-p10-6', name:'Mock + present AI-enabled microservice capstone', h:1.5, p:'High'}
+      ]}
     ]
   },
 
@@ -4076,8 +4022,8 @@ function courseUrlFor(track, groupId) {
   return null;
 }
 
-function linkedName(name, track, groupId) {
-  const url = courseUrlFor(track, groupId);
+function linkedName(name, track, groupId, topicUrl) {
+  const url = topicUrl || courseUrlFor(track, groupId);
   if (!url) return name;
   return `<a class="topic-link" href="${url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${name}</a>`;
 }
@@ -4149,7 +4095,7 @@ function renderTrackTab(trackId) {
         return `<div class="tr-row ${cls}" id="trr-${tp.id}">
           <div class="tr-num">${String(i+1).padStart(2,'0')}</div>
           <div class="tr-info">
-            <div class="tr-name">${linkedName(tp.name, trackId, g.id)}</div>
+            <div class="tr-name">${linkedName(tp.name, trackId, g.id, tp.url)}</div>
             <div class="tr-meta-row">
               <span class="tr-hours">${tp.h}h</span>
               <span class="tr-pri ${priClass(tp.p)}">${tp.p}</span>
